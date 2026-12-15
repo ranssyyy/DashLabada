@@ -341,6 +341,11 @@
     #ai-suggestions { background: #eef4ff; border: 1px solid #b8d0f5; border-radius: 10px; padding: 10px 14px; margin-top: 12px; }
     html[data-theme="dark"] #ai-suggestions { background: #12365a; border-color: #2f6fed; color: #e8f1f7; }
     .side-user { margin: 14px 6px 2px; padding: 10px 10px 2px; border-top: 1px solid rgba(255,255,255,.18); font-size: 12px; color: #9fd1e2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .side-bell { margin: 12px 6px 0; position: relative; }
+    .side-bell #bell-btn { width: 100%; display: flex; align-items: center; gap: 9px; border: 0; background: transparent; color: #d7eef7; font-size: 14px; font-weight: 600; padding: 9px 10px; border-radius: 10px; cursor: pointer; text-align: left; font-family: inherit; }
+    .side-bell #bell-btn:hover { background: rgba(127,224,208,.18); }
+    .side-bell #bell-btn .count { position: static; margin-left: auto; }
+    #bell-dropdown { position: fixed; top: 64px; right: 16px; width: 340px; max-width: calc(100vw - 32px); max-height: 70vh; overflow-y: auto; z-index: 96; }
     /* Settings (Fig. 16): users full width first */
     [data-screen="settings"] .grid:first-of-type { grid-template-columns: 1fr; }
     /* Login (Figs. 6-7): centered card on navy */
@@ -435,7 +440,7 @@
       #stage-tbody table, [data-screen="dashboard"] .panel table { min-width: 420px; }
       input[type="text"], input[type="number"], input[type="password"], input[type="search"], input[type="date"], input[type="datetime-local"], select, textarea { font-size: 16px; min-height: 42px; }
       .btn { min-height: 40px; }
-      .shell-toolbar .dropdown { position: fixed; top: 118px; left: 12px; right: 12px; width: auto; max-width: none; max-height: 62vh; overflow-y: auto; z-index: 95; }
+      #bell-dropdown { top: 118px; left: 12px; right: 12px; width: auto; max-width: none; max-height: 62vh; }
       .toast-wrap { left: 12px; right: 12px; bottom: 12px; max-width: none; }
       .content { padding-bottom: 22px; }
       #user-label { display: none; }
@@ -542,6 +547,13 @@
         <a href="#reports" data-nav="reports"><span aria-hidden="true">▤</span> <span class="nav-label">Reports</span></a>
         <a href="#ai" data-nav="ai"><span aria-hidden="true">✦</span> <span class="nav-label">AI Analysis</span></a>
         <a href="#settings" data-nav="settings"><span aria-hidden="true">⚙</span> <span class="nav-label">Settings</span></a>
+        <div class="side-bell menu-wrap">
+          <button type="button" id="bell-btn" aria-label="Notifications" title="Needs attention">🔔 Needs attention <span class="count" id="bell-count">0</span></button>
+          <div class="dropdown" id="bell-dropdown" hidden>
+            <h3>Needs attention</h3>
+            <div id="bell-list"></div>
+          </div>
+        </div>
         <div class="side-user" id="side-user">—</div>
         <a href="#logout" data-nav="logout"><span aria-hidden="true">⎋</span> <span class="nav-label">Log-out</span></a>
       </nav>
@@ -579,13 +591,6 @@
         <button class="btn small" id="qa-new-order" type="button">+ New order</button>
         <button class="btn small teal" id="qa-payment" type="button">+ Record payment</button>
         <button class="btn small secondary" id="qa-release" type="button">Release order</button>
-        <div class="menu-wrap">
-          <button class="icon-btn" id="bell-btn" type="button" aria-label="Notifications" title="Needs attention">🔔<span class="count" id="bell-count">0</span></button>
-          <div class="dropdown" id="bell-dropdown" hidden>
-            <h3>Needs attention</h3>
-            <div id="bell-list"></div>
-          </div>
-        </div>
         <div class="clock-box">
           <div id="current-datetime">—</div>
           <span class="open-badge" id="open-badge">Open · 7 AM–7 PM</span>
@@ -1099,8 +1104,24 @@
           <div class="grid">
             <div class="panel">
               <h2>Users</h2>
-              <table><thead><tr><th>User</th><th>Role</th><th>Access</th><th>Active</th></tr></thead>
+              <table><thead><tr><th>User</th><th>Role</th><th>Access</th><th>Active</th><th>Action</th></tr></thead>
               <tbody id="users-tbody"></tbody></table>
+              <h3 id="acct-form-title">Add account</h3>
+              <form id="account-form">
+                <input type="hidden" id="acct-edit-id" />
+                <div class="form-grid">
+                  <div><label class="field" for="acct-name">Full name *</label><input type="text" id="acct-name" autocomplete="name" required /></div>
+                  <div><label class="field" for="acct-username">Username *</label><input type="text" id="acct-username" autocomplete="off" required /></div>
+                  <div><label class="field" for="acct-email">Email *</label><input type="email" id="acct-email" autocomplete="email" required /></div>
+                  <div><label class="field" for="acct-role">Role</label>
+                    <select id="acct-role"><option value="attendant">Attendant</option><option value="operator">Operator</option><option value="owner">Owner</option></select></div>
+                  <div id="acct-password-row"><label class="field" for="acct-password">Temporary password * (min. 8 chars)</label><input type="password" id="acct-password" autocomplete="new-password" /></div>
+                </div>
+                <p class="muted" style="margin-top:6px;">New staff should change their temporary password after first login (avatar menu → Change password). Deactivate accounts here instead of deleting them so records keep their history; permanent deletion is via Supabase dashboard.</p>
+                <button class="btn teal" type="submit" id="acct-submit-btn" style="margin-top:10px;">Create account</button>
+                <button class="btn secondary" type="button" id="acct-cancel-edit" hidden style="margin-top:10px;">Cancel edit</button>
+                <div class="msg" id="acct-msg"></div>
+              </form>
               <p class="muted">Owner/Admin: everything. Attendant: Dashboard, Customers, Job Orders, Payments. Operator: Job Orders, Inventory. Roles here are live: each staff member’s role comes from their profile and is enforced by Row Level Security in the database. New staff sign up on the login screen (default Attendant unless changed here by the Owner).</p>
             </div>
             <div class="panel">
@@ -2150,9 +2171,20 @@
         }, { cancelLabel: 'No, not yet' });
         return;
       }
+      if (next === 'washing') {
+        const deductNote = appSettings.auto_stock_deduct === true ? ' Supplies with a “Use per kg” rate will be deducted now.' : '';
+        confirmAction('Start washing ' + o.no + '?',
+          custName(o.customerId) + ' · ' + o.kg + ' kg' + (o.itemCount != null ? ' · ' + o.itemCount + ' items' : '') + '.' + deductNote,
+          'Yes, start washing', async () => {
+            await setOrderStatus(o, 'washing');
+            $('#order-msg').className = 'msg ok';
+            $('#order-msg').textContent = o.no + ' → washing.';
+          }, { cancelLabel: 'No, not yet' });
+        return;
+      }
       setOrderStatus(o, next);
       $('#order-msg').className = 'msg ok';
-      $('#order-msg').textContent = o.no + ' → ' + next + '.';
+      $('#order-msg').textContent = o.no + ' → ' + statusLabel(next) + '.';
     }
 
     async function cancelOrderWithReason(o) {
@@ -2517,8 +2549,11 @@
         '<td>' + esc(accessOf[u.role] || '—') + '</td>' +
         '<td>' + (isOwner
           ? '<label><input type="checkbox" data-user-active="' + u.id + '"' + (u.active ? ' checked' : '') + (currentProfile && currentProfile.id === u.id ? ' disabled title="You cannot deactivate yourself"' : '') + '> Active</label>'
-          : (u.active ? 'Yes' : 'No')) + '</td></tr>').join('') ||
-        '<tr><td colspan="4" class="muted">No staff accounts loaded.</td></tr>';
+          : (u.active ? 'Yes' : 'No')) + '</td>' +
+        '<td>' + (isOwner
+          ? '<button class="btn small secondary" type="button" data-acct-edit="' + u.id + '">✎ Edit</button> <button class="btn small secondary" type="button" data-acct-reset="' + u.id + '">Reset email</button>'
+          : '') + '</td></tr>').join('') ||
+        '<tr><td colspan="5" class="muted">No staff accounts loaded.</td></tr>';
     }
 
     function renderAll() { renderDashboard(); renderCustomers(); renderOrders(); renderPayments(); renderInventory(); renderComplaints(); renderReports(); renderAI(); renderUsers(); renderServicesSettings(); renderSettingsExtras(); }
@@ -2573,6 +2608,7 @@
         if (target === o.status) return;
         if (target === 'released') { stSel.value = o.status; openReleaseModal(o.id); return; }
         if (target === 'cancelled') { stSel.value = o.status; const c = $('#drawer-cancel'); if (c) c.click(); return; }
+        if (target === NEXT_STATUS[o.status]) { advanceOrder(o.id); return; }
         setOrderStatus(o, target);
       });
     }
@@ -3585,6 +3621,89 @@
         toast(s.name + (s.is_active ? ' deactivated.' : ' activated.'), 'ok'); markSaved();
         await loadLiveData();
         renderServicesSettings(); fillServiceSelect(); renderReports();
+      }
+    });
+    function resetAccountForm() {
+      $('#acct-edit-id').value = '';
+      $('#acct-form-title').textContent = 'Add account';
+      $('#acct-submit-btn').textContent = 'Create account';
+      $('#acct-cancel-edit').hidden = true;
+      $('#acct-email').disabled = false;
+      $('#acct-password-row').hidden = false;
+      $('#acct-password').required = true;
+      $('#acct-role').disabled = false;
+    }
+    $('#acct-cancel-edit').addEventListener('click', () => { resetFormClean($('#account-form')); resetAccountForm(); });
+    $('#account-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = $('#acct-msg');
+      const say = (ok, t) => { msgEl.className = 'msg ' + (ok ? 'ok' : 'err'); msgEl.textContent = t; };
+      const editId = $('#acct-edit-id').value;
+      const name = $('#acct-name').value.trim();
+      const username = sanitizeUsernameJs($('#acct-username').value.trim());
+      if (!name || !/^[a-z0-9_]{3,24}$/.test(username)) { say(false, 'Full name is required; username must be 3–24 characters: letters, numbers, underscore.'); return; }
+      const existing = editId ? users.find(u => u.id === editId) : null;
+      if (!existing || existing.username !== username) {
+        const { data: avail, error: aErr } = await dbClient.rpc('username_available', { p_username: username });
+        if (!aErr && avail === false) { say(false, 'That username is already taken.'); return; }
+      }
+      if (editId) {
+        const { error } = await dbClient.from('profiles').update({ full_name: name, username: username }).eq('id', editId);
+        if (error) { console.error(error); say(false, 'Could not save: the username may already be taken.'); return; }
+        say(true, 'Account updated.');
+        toast('Account updated.', 'ok');
+      } else {
+        const email = $('#acct-email').value.trim().toLowerCase();
+        const password = $('#acct-password').value;
+        const role = $('#acct-role').value;
+        if (!email) { say(false, 'Email is required.'); return; }
+        if (password.length < 8) { say(false, 'Temporary password must be at least 8 characters.'); return; }
+        // Isolated secondary client (own storage key, no persisted session):
+        // creating a user must not disturb the signed-in owner's session.
+        const adminClient = supabase.createClient(window.DASHLABADA_SUPABASE_URL, window.DASHLABADA_SUPABASE_ANON_KEY, { auth: { storageKey: 'dashlabada-admin-create', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+        const { data, error } = await adminClient.auth.signUp({ email: email, password: password, options: { data: { full_name: name, username: username, preferred_username: username, role: role === 'owner' ? 'attendant' : role } } });
+        try { await adminClient.auth.signOut(); } catch (err) {}
+        if (error) { console.error(error); say(false, 'Could not create account: ' + friendlyAuthError(error)); return; }
+        if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { say(false, 'An account with that email already exists.'); return; }
+        const newId = data && data.user ? data.user.id : null;
+        if (role === 'owner' && newId) {
+          const { error: uErr } = await dbClient.from('profiles').update({ role: 'owner' }).eq('id', newId);
+          if (uErr) { console.warn('owner promotion failed', uErr); say(false, 'Account created, but setting Owner failed — change it in the table above.'); }
+        }
+        if (newId) say(true, 'Account created for ' + email + ' — hand them the temporary password to log in and change it after.');
+        toast('Account created.', 'ok');
+      }
+      markSaved();
+      resetFormClean(e.target);
+      resetAccountForm();
+      await loadLiveData();
+      renderUsers();
+    });
+    $('#users-tbody').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-acct-edit]');
+      const resetBtn = e.target.closest('[data-acct-reset]');
+      if (editBtn) {
+        const u = users.find(x => x.id === editBtn.dataset.acctEdit); if (!u) return;
+        $('#acct-edit-id').value = u.id;
+        $('#acct-form-title').textContent = 'Edit account — ' + u.name;
+        $('#acct-submit-btn').textContent = 'Save changes';
+        $('#acct-cancel-edit').hidden = false;
+        $('#acct-name').value = u.name;
+        $('#acct-username').value = u.username;
+        const em = $('#acct-email'); em.value = u.email || ''; em.disabled = true;
+        $('#acct-role').value = u.role; $('#acct-role').disabled = true;
+        $('#acct-password-row').hidden = true;
+        $('#acct-password').required = false;
+        $('#acct-msg').textContent = '';
+        $('#acct-name').focus();
+        return;
+      }
+      if (resetBtn) {
+        const u = users.find(x => x.id === resetBtn.dataset.acctReset); if (!u || !u.email) return;
+        const { error } = await dbClient.auth.resetPasswordForEmail(u.email, { redirectTo: location.origin + location.pathname + '#dashboard' });
+        const m = $('#settings-msg');
+        m.className = 'msg ' + (error ? 'err' : 'ok');
+        m.textContent = error ? ('Could not send reset email: ' + error.message) : ('Password reset email sent to ' + u.email + '.');
       }
     });
     $('#users-tbody').addEventListener('change', async (e) => {
