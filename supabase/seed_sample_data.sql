@@ -17,7 +17,19 @@ from (values
   ('SAMPLE — Rosa Villanueva',    '0917 555 0105', 'floral',  'loyal',   true),
   ('SAMPLE — Carlo Mendoza',      '0917 555 0106', 'fresh',   'regular', false),
   ('SAMPLE — Grace Lim',          '0917 555 0107', 'unscented', 'new',     true),
-  ('SAMPLE — Pedro Garcia',       '0917 555 0108', 'fresh',   'loyal',   false)
+  ('SAMPLE — Pedro Garcia',       '0917 555 0108', 'fresh',   'loyal',   false),
+  ('SAMPLE — Maria Santos',       '0917 555 0111', 'floral',  'regular', true),
+  ('SAMPLE — Juan Dela Rosa',     '0917 555 0112', 'fresh',   'new',     true),
+  ('SAMPLE — Karen Villanueva',   '0917 555 0113', 'unscented', 'regular', false),
+  ('SAMPLE — Mark Anthony Reyes', '0917 555 0114', 'fresh',   'loyal',   true),
+  ('SAMPLE — Jenny Rose Garcia',  '0917 555 0115', 'floral',  'new',     true),
+  ('SAMPLE — Christian Paul Lim', '0917 555 0116', 'fresh',   'regular', false),
+  ('SAMPLE — Angelica Torres',    '0917 555 0117', 'unscented', 'loyal',   true),
+  ('SAMPLE — Roberto Salazar',    '0917 555 0118', 'fresh',   'regular', true),
+  ('SAMPLE — Michelle Cruz',      '0917 555 0119', 'floral',  'new',     false),
+  ('SAMPLE — Daniel Flores',      '0917 555 0120', 'fresh',   'regular', true),
+  ('SAMPLE — Sarah Mae Mendoza',  '0917 555 0121', 'unscented', 'loyal',   true),
+  ('SAMPLE — Kevin John Bautista','0917 555 0122', 'fresh',   'new',     false)
 ) as v(full_name, phone, scent, tier, consent)
 where not exists (select 1 from public.customers c where c.full_name = v.full_name);
 
@@ -25,7 +37,7 @@ where not exists (select 1 from public.customers c where c.full_name = v.full_na
 insert into public.job_orders (order_no, customer_id, weight_kg, scent, priority, status,
   total_amount, received_at, expected_release_at, ready_at, released_at, item_count, remarks, created_by)
 select
-  'JO-' || lpad(nextval('public.job_order_no_seq')::text, 4, '0'),
+  'DL-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('public.job_order_no_seq')::text, 4, '0'),
   sc.id,
   2 + ((d.ago * 13 + d.i * 7) % 15) * 0.5,
   (array['fresh','floral','unscented'])[1 + ((d.ago + d.i) % 3)],
@@ -62,7 +74,7 @@ from (
 join (
   select id, row_number() over (order by full_name) - 1 as rn
   from public.customers where full_name like 'SAMPLE — %'
-) sc on sc.rn = ((d.ago * 3 + d.i) % 8)
+) sc on sc.rn = ((d.ago * 3 + d.i) % (select count(*) from public.customers where full_name like 'SAMPLE — %'))
 where not exists (select 1 from public.customers c where c.full_name like 'SAMPLE — %' and c.created_at > now() - interval '2 days' and exists (select 1 from public.job_orders o where o.remarks = 'Sample data — delete anytime'));
 
 -- 3) Order items (main service per deterministic pattern + soap add-on lines).

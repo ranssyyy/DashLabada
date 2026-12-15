@@ -339,6 +339,8 @@
     [data-screen="ai"] .grid .panel:first-child h3 { display: none; }
     #ai-capacity-cards .card:nth-child(3) { display: none; }
     #ai-suggestions { background: #eef4ff; border: 1px solid #b8d0f5; border-radius: 10px; padding: 10px 14px; margin-top: 12px; }
+    html[data-theme="dark"] #ai-suggestions { background: #12365a; border-color: #2f6fed; color: #e8f1f7; }
+    .side-user { margin: 14px 6px 2px; padding: 10px 10px 2px; border-top: 1px solid rgba(255,255,255,.18); font-size: 12px; color: #9fd1e2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* Settings (Fig. 16): users full width first */
     [data-screen="settings"] .grid:first-of-type { grid-template-columns: 1fr; }
     /* Login (Figs. 6-7): centered card on navy */
@@ -405,6 +407,48 @@
     @keyframes trackGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+    /* ---- Friendlier type + mobile fit + remaining dark contrast ---- */
+    body { font-size: 15px; line-height: 1.45; }
+    table { font-size: 14px; }
+    th { font-size: 12px; }
+    .muted { font-size: 13px; }
+    .btn { font-size: 14px; }
+    .page-heading { font-size: 22px; }
+    .back-btn { border: 1px solid var(--line); background: #fff; color: var(--navy); border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+    .back-btn:hover { background: #eef4ff; }
+    html[data-theme="dark"] .back-btn { background: #16283a; color: #7db4ff; border-color: #24405a; }
+    html[data-theme="dark"] .board-col h3 { color: #7db4ff; }
+    html[data-theme="dark"] .open-badge { background: #123528; color: #5fd69a; }
+    html[data-theme="dark"] .open-badge.closed { background: #1e3a52; color: #9db4c4; }
+    html[data-theme="dark"] .chip { background: #16283a; color: var(--ink); border-color: #24405a; }
+    html[data-theme="dark"] .dropdown button.item:hover, html[data-theme="dark"] .dropdown .item:hover { background: #1b344d; }
+    html[data-theme="dark"] tr.rush td { background: #3a2f10; }
+    html[data-theme="dark"] .sample-banner { background: #3a2f10; color: #e8c15a; border-color: #6b5316; }
+    html[data-theme="dark"] .search-results button:hover { background: #1b344d; }
+    html[data-theme="dark"] .leaflet-container { background: #102334; }
+    @media (max-width: 900px) {
+      .bottom-nav { display: none !important; }
+      .panel { overflow-x: auto; }
+      .panel table { min-width: 560px; }
+      #stage-tbody table, [data-screen="dashboard"] .panel table { min-width: 420px; }
+      input[type="text"], input[type="number"], input[type="password"], input[type="search"], input[type="date"], input[type="datetime-local"], select, textarea { font-size: 16px; min-height: 42px; }
+      .btn { min-height: 40px; }
+      .shell-toolbar .dropdown { position: fixed; top: 118px; left: 12px; right: 12px; width: auto; max-width: none; max-height: 62vh; overflow-y: auto; z-index: 95; }
+      .toast-wrap { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+      .content { padding-bottom: 22px; }
+      #user-label { display: none; }
+      .shell-toolbar .clock-box { margin-left: 0; text-align: left; }
+    }
+    @media (max-width: 700px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .cards { grid-template-columns: 1fr; }
+      .content { padding: 16px 14px 20px; }
+      .shell-toolbar { padding: 8px 14px; }
+      .top { padding: 10px 14px; }
     }
   </style>
 </head>
@@ -497,14 +541,8 @@
         <a href="#reports" data-nav="reports"><span aria-hidden="true">▤</span> <span class="nav-label">Reports</span></a>
         <a href="#ai" data-nav="ai"><span aria-hidden="true">✦</span> <span class="nav-label">AI Analysis</span></a>
         <a href="#settings" data-nav="settings"><span aria-hidden="true">⚙</span> <span class="nav-label">Settings</span></a>
+        <div class="side-user" id="side-user">—</div>
         <a href="#logout" data-nav="logout"><span aria-hidden="true">⎋</span> <span class="nav-label">Log-out</span></a>
-      </nav>
-      <nav class="bottom-nav" id="bottom-nav" aria-label="Mobile navigation">
-        <a href="#dashboard" data-nav="dashboard" class="active">▦<br>Home</a>
-        <a href="#job-orders" data-nav="job-orders">☰<br>Orders</a>
-        <a href="#payments" data-nav="payments">₱<br>Payments</a>
-        <a href="#inventory" data-nav="inventory">▣<br>Stock</a>
-        <a href="#settings" data-nav="settings">⚙<br>More</a>
       </nav>
     </aside>
 
@@ -617,10 +655,18 @@
             </span>
             <span class="muted" id="dash-range-note">Showing today. Ready / low-stock cards are current stock, not date-filtered.</span>
           </div>
+          <div class="panel" style="margin-top:16px;">
+            <h2>Find us — GET Clean Laundry Lounge</h2>
+            <div id="shop-map" style="height:280px;border-radius:10px;overflow:hidden;background:#dbe7ed;">
+              <p class="muted" style="padding:16px;">Map loads when you scroll here.<br>Purok 4, Tankulan, Manolo Fortich, Bukidnon · <a href="https://maps.app.goo.gl/ou523tQYFZXmjAbM7" target="_blank" rel="noopener">Get directions</a></p>
+            </div>
+            <p class="muted" style="margin-top:8px;">Purok 4, Tankulan, Manolo Fortich, Bukidnon · Open daily 7:00 AM–7:00 PM · <a href="https://maps.app.goo.gl/ou523tQYFZXmjAbM7" target="_blank" rel="noopener">Open in Google Maps</a></p>
+          </div>
         </section>
 
         <!-- ============ CUSTOMERS ============ -->
         <section class="screen" data-screen="customers" hidden>
+          <button type="button" class="back-btn" data-goto="dashboard">← Back</button>
           <h1 class="page-heading">Customer Profiling</h1>
           <div class="toolbar">
             <input type="search" id="customer-search" placeholder="Search name or phone…" style="min-width:240px" />
@@ -667,6 +713,7 @@
 
         <!-- ============ JOB ORDERS ============ -->
         <section class="screen" data-screen="job-orders" hidden>
+          <button type="button" class="back-btn" data-goto="dashboard">← Back</button>
           <h1 class="page-heading">Sales &amp; Order: folding board</h1>
           <div class="grid job-grid">
             <div class="panel" id="order-form-panel" hidden>
@@ -689,17 +736,26 @@
                   <div><label class="field" for="order-weight">Weight (kg, max 10) *</label><input type="number" id="order-weight" min="0.5" max="10" step="0.5" value="3" required /><div class="field-error" id="err-order-weight"></div></div>
                   <div><label class="field" for="order-service">Service *</label>
                     <select id="order-service">
+                      <option value="">Select service…</option>
                       <option value="45" data-name="Wash, dry and fold">Wash, dry and fold — ₱45/kg</option>
                       <option value="30" data-name="Wash only">Wash only — ₱30/kg</option>
                       <option value="25" data-name="Dry only">Dry only — ₱25/kg</option>
-                    </select></div>
+                    </select><div class="field-error" id="err-order-service"></div></div>
                   <div><label class="field" for="order-scent">Scent</label>
-                    <select id="order-scent"><option>fresh</option><option>floral</option><option>unscented</option></select></div>
-                  <div><label class="field" for="order-priority">Priority</label>
-                    <select id="order-priority"><option value="regular">Regular</option><option value="rush">Rush (+50%)</option></select></div>
+                    <select id="order-scent"><option value="">Select scent…</option><option>fresh</option><option>floral</option><option>unscented</option></select></div>
+                  <div><label class="field" for="order-priority">Priority *</label>
+                    <select id="order-priority"><option value="">Select priority…</option><option value="regular">Regular</option><option value="rush">Rush (+50%)</option></select><div class="field-error" id="err-order-priority"></div></div>
                   <div><label class="field" for="order-items">Item count (checked at folding)</label><input type="number" id="order-items" min="0" step="1" placeholder="e.g. 18" /><div class="field-error" id="err-order-items"></div></div>
                   <div><label class="field" for="order-soap">Detergent add-on (pcs)</label><input type="number" id="order-soap" min="0" step="1" value="0" /></div>
                   <div><label class="field" for="order-expected">Expected release</label><input type="datetime-local" id="order-expected" /></div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+                  <span class="muted">Quick-set expected release:</span>
+                  <button type="button" class="btn small secondary" data-expected-preset="now">Now</button>
+                  <button type="button" class="btn small secondary" data-expected-preset="plus4">+4 hrs</button>
+                  <button type="button" class="btn small secondary" data-expected-preset="today17">Today 5 PM</button>
+                  <button type="button" class="btn small secondary" data-expected-preset="tmw9">Tomorrow 9 AM</button>
+                  <button type="button" class="btn small secondary" data-expected-preset="tmw17">Tomorrow 5 PM</button>
                 </div>
                 <p class="muted" style="margin-top:10px;">Privacy notice (RA 10173): we store the customer name and contact number only to handle this order and, with consent, to send ready-for-pickup messages. Ask at the counter to view, correct or delete your details.</p>
                 <div class="field-error" id="err-order-total"></div>
@@ -753,6 +809,7 @@
 
         <!-- ============ PAYMENTS ============ -->
         <section class="screen" data-screen="payments" hidden>
+          <button type="button" class="back-btn" data-goto="dashboard">← Back</button>
           <h1 class="page-heading">Payments</h1>
           <section class="cards">
             <div class="card"><div class="label">Collected today</div><div class="value" id="pay-today">₱6,420</div><div class="delta">Cash + e-wallet</div></div>
@@ -807,6 +864,7 @@
 
         <!-- ============ INVENTORY ============ -->
         <section class="screen" data-screen="inventory" hidden>
+          <button type="button" class="back-btn" data-goto="dashboard">← Back</button>
           <h1 class="page-heading">Inventory</h1>
           <div class="toolbar">
             <input type="search" id="inventory-search" placeholder="Search supplies…" style="min-width:240px" />
@@ -841,6 +899,7 @@
                 <div><label class="field" for="item-daily">Daily use *</label><input type="number" id="item-daily" min="0" step="0.01" value="0" required /></div>
                 <div><label class="field" for="item-lead">Lead time (days) *</label><input type="number" id="item-lead" min="0" step="0.5" value="2" required /></div>
                 <div><label class="field" for="item-safety">Safety stock</label><input type="number" id="item-safety" min="0" step="0.01" value="0" /></div>
+                <div><label class="field" for="item-usagekg">Use per kg (auto-deduct)</label><input type="number" id="item-usagekg" min="0" step="0.001" value="0" /></div>
               </div>
               <p class="muted" style="margin-top:8px;">Reorder point is computed by the database: daily use × lead time + safety stock. Stock levels change only through Stock in / Record usage (and receiving purchase orders).</p>
               <button class="btn teal" type="submit" id="item-submit-btn" style="margin-top:10px;">Add item</button>
@@ -875,6 +934,7 @@
 
         <!-- ============ SUPPLIERS ============ -->
         <section class="screen" data-screen="suppliers" hidden>
+          <button type="button" class="back-btn" data-goto="dashboard">← Back</button>
           <h1 class="page-heading">Supplies and Suppliers</h1>
           <div class="toolbar">
             <span class="spacer"></span>
@@ -919,6 +979,7 @@
 
         <!-- ============ COMPLAINTS ============ -->
         <section class="screen" data-screen="complaints" hidden>
+          <button type="button" class="back-btn" data-goto="dashboard">← Back</button>
           <h1 class="page-heading">Complaints</h1>
           <div class="toolbar">
             <input type="search" id="comp-search" placeholder="Search complaints…" style="min-width:240px" />
@@ -948,6 +1009,7 @@
 
         <!-- ============ REPORTS ============ -->
         <section class="screen" data-screen="reports" hidden>
+          <button type="button" class="back-btn" data-goto="dashboard">← Back</button>
           <h1 class="page-heading">Reports</h1>
           <div class="toolbar">
             <label class="muted" for="report-month">Month</label>
@@ -956,7 +1018,7 @@
             <select id="report-type" style="width:auto;"><option value="payments">Payments</option><option value="orders">Job orders</option><option value="inventory">Inventory</option></select>
             <span class="spacer"></span>
             <button class="btn secondary" id="export-csv-btn" type="button">Export CSV</button>
-            <button class="btn secondary" id="export-json-btn" type="button">Export JSON</button>
+            <button class="btn secondary" id="export-json-btn" type="button">Export PDF</button>
           </div>
           <section class="cards" id="report-cards">
             <div class="card"><div class="label">Total sales</div><div class="value" id="report-sales">₱0</div><div class="delta">Recorded payments</div></div>
@@ -979,7 +1041,9 @@
 
         <!-- ============ AI ANALYSIS ============ -->
         <section class="screen" data-screen="ai" hidden>
+          <button type="button" class="back-btn" data-goto="dashboard">← Back</button>
           <h1 class="page-heading">AI Analysis: demand forecast</h1>
+          <p class="muted" style="margin:-6px 0 14px;">Purpose (§4.1): forecast the next 7 days of loads and kilos from weekday averages, convert the peak day into folding hours vs staffing, and suggest reorders — the owner accepts or overrides; forecasts never order automatically.</p>
           <div class="grid">
             <div class="panel">
               <h2>7-day demand forecast (orders)</h2>
@@ -1024,6 +1088,7 @@
 
         <!-- ============ SETTINGS ============ -->
         <section class="screen" data-screen="settings" hidden>
+          <button type="button" class="back-btn" data-goto="dashboard">← Back</button>
           <h1 class="page-heading">Settings</h1>
           <div class="grid">
             <div class="panel">
@@ -1036,13 +1101,12 @@
               <h2>Security and privacy</h2>
               <div class="toggle-row"><span>Auto log-out after 15 minutes idle</span><input type="checkbox" id="set-autologout" checked /></div>
               <div class="toggle-row"><span>Dark mode</span><input type="checkbox" id="set-darkmode" /></div>
+              <div class="toggle-row"><span>Auto-deduct supplies when washing starts (uses each item's “Use per kg” rate)</span><input type="checkbox" id="set-autodeduct" /></div>
               <div class="toggle-row"><span>Remember trusted devices (stay signed in on this device)</span><input type="checkbox" id="set-remember" checked /></div>
               <p class="muted" style="margin-top:8px;">Ready-for-pickup notices are prepared manually at the counter — customers who consented are marked on their profile. No SMS/email sender is connected yet, so there is no send toggle to switch on.</p>
               <h3>Backup</h3>
               <p class="muted">Download a backup of all current shop data as JSON.</p>
               <button class="btn secondary" id="backup-btn" type="button" style="margin-top:8px;">Download backup (JSON)</button>
-              <h3>Session</h3>
-              <button class="btn danger" id="settings-logout-btn" type="button">Log out</button>
               <div class="msg" id="settings-msg"></div>
             </div>
           </div>
@@ -1145,6 +1209,17 @@
     <h2>⏰ Still there?</h2>
     <p class="muted" style="font-size:13px;line-height:1.6;">You’ll be logged out in <b id="session-countdown">60</b> seconds due to inactivity.</p>
     <div class="modal-actions"><button class="btn teal" type="button" id="session-stay">Stay logged in</button></div>
+  </div>
+
+  <!-- Receipt preview: shown automatically after a successful order creation -->
+  <div class="modal-overlay" id="receipt-overlay" hidden></div>
+  <div class="modal-box" id="receipt-modal" hidden role="dialog" aria-label="Order receipt">
+    <h2>Receipt</h2>
+    <div id="receipt-body" style="font-size:13px;line-height:1.7;"></div>
+    <div class="modal-actions">
+      <button class="btn secondary" type="button" id="receipt-done-btn">Done</button>
+      <button class="btn teal" type="button" id="receipt-print-btn">🖨 Print receipt</button>
+    </div>
   </div>
 
   <!-- Customer status page (paper Figure 17): order-number lookup, no personal data -->
@@ -1253,6 +1328,7 @@
       $('#confirm-title').textContent = title;
       $('#confirm-body').textContent = body;
       $('#confirm-ok').textContent = confirmLabel || 'Yes, continue';
+      $('#confirm-cancel').textContent = (opts && opts.cancelLabel) || 'Keep it';
       confirmCallback = onConfirm;
       confirmRequireInput = !!(opts && opts.requireInput);
       const row = $('#confirm-input-row');
@@ -1342,7 +1418,7 @@
       'job-orders': { title: 'Job Orders', roles: ['owner', 'attendant', 'operator'] },
       complaints: { title: 'Complaints', roles: ['owner', 'attendant', 'operator'] },
       payments: { title: 'Payments', roles: ['owner', 'attendant'] },
-      inventory: { title: 'Inventory', roles: ['owner', 'operator'] },
+      inventory: { title: 'Inventory', roles: ['owner', 'attendant', 'operator'] },
       suppliers: { title: 'Suppliers', roles: ['owner'] },
       reports: { title: 'Reports', roles: ['owner'] },
       ai: { title: 'AI Analysis', roles: ['owner'] },
@@ -1362,12 +1438,17 @@
       const qp = $('#qa-payment'); if (qp) { qp.hidden = !canPay; qp.title = canPay ? '' : 'Operators cannot record payments'; }
       const sb = $('#backup-btn'); if (sb) { sb.disabled = currentRole !== 'owner'; sb.title = currentRole === 'owner' ? '' : 'Only the owner can download a backup'; }
       $$('.owner-only').forEach(el => { el.hidden = currentRole !== 'owner'; });
+      const canStockIn = currentRole === 'owner' || currentRole === 'operator';
+      const siBtn = $('#show-stockin-btn'); if (siBtn) siBtn.hidden = !canStockIn;
+      const adjBtn = $('#show-adjust-btn'); if (adjBtn) adjBtn.hidden = !canStockIn;
     }
     function showScreen(name) {
       if (name === 'logout') { confirmLogout(); return; }
       if (!ROUTES[name]) name = 'dashboard';
       if (!ROUTES[name].roles.includes(currentRole)) name = firstAllowed();
       currentScreen = name;
+      const appEl = $('#app'); if (appEl) appEl.classList.remove('side-open');
+      if (typeof syncSidebarToggle === 'function') syncSidebarToggle();
       $$('.screen').forEach(s => { s.hidden = s.dataset.screen !== name; });
       $$('#main-nav a[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === name));
       $$('#bottom-nav a[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === name));
@@ -1393,7 +1474,7 @@
     }
     function confirmLogout() {
       // Paper Figure 16 (log-out screen). Session-timeout auto-logout bypasses this on purpose.
-      confirmAction('Log out?', 'Unsaved entries will be lost.', 'Log out', async () => { await doLogout(); });
+      confirmAction('Log out?', 'You will be signed out. Only your saved job-order draft is kept on this device — other unsaved entries on this page will be lost.', 'Log out', async () => { await doLogout(); });
     }
     function sanitizeUsernameJs(input) {
       return String(input || '').toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '').slice(0, 24);
@@ -1403,10 +1484,12 @@
       let { data, error } = await dbClient.from('profiles').select('*').eq('id', user.id).maybeSingle();
       if (data) return data;
       if (error) {
-        // A failed select is not proof the profile is missing (e.g. token not
-        // yet propagated right after sign-in). Retry once, then surface the
-        // error instead of falling into the insert path and hitting PK conflicts.
-        console.warn('profile fetch (retrying once)', error.message);
+        // A failed select is not proof the profile is missing. Most common
+        // cause right after (re)entry is an expired access token from a
+        // stored session — refresh once, then retry, before surfacing the
+        // error or falling into the insert path (PK conflicts).
+        console.warn('profile fetch failed, refreshing session and retrying', error.message);
+        try { await dbClient.auth.refreshSession(); } catch (e) { console.warn('session refresh failed', e); }
         const retry = await dbClient.from('profiles').select('*').eq('id', user.id).maybeSingle();
         data = retry.data; error = retry.error;
         if (data) return data;
@@ -1446,6 +1529,7 @@
       const displayName = (profile && (profile.full_name || profile.username)) || 'Staff user';
       const label = capitalize(currentRole) + ' · ' + displayName; // Figure 11 format: "Owner · Sample User"
       $('#user-label').textContent = label;
+      const sideUser = $('#side-user'); if (sideUser) sideUser.textContent = label;
       const pl = $('#user-profile-line');
       if (pl) pl.textContent = displayName + (profile && profile.username ? ' (@' + profile.username + ')' : '') + ' · ' + currentRole + (profile && profile.email ? ' · ' + profile.email : '') + (profile && profile.auth_provider ? ' · via ' + profile.auth_provider : '');
       const av = $('#user-avatar');
@@ -1462,8 +1546,12 @@
     let authHandlingPromise = null;
     // Idempotent: concurrent/duplicate calls (auth event + explicit login drive)
     // share one in-flight promise instead of racing or being dropped by a stuck flag.
-    function handleSession(session) {
+    function handleSession(session, event) {
       if (!session || !session.user) {
+        // Ignore transient null-session events once signed in (e.g. a refresh
+        // hiccup or another tab's event). Only a genuine SIGNED_OUT — or a
+        // null session before anyone entered — returns to the login screen.
+        if (currentProfile && event !== 'SIGNED_OUT') return Promise.resolve(currentProfile);
         authHandledFor = null;
         if (!$('#app').hidden) { $('#app').hidden = true; $('#login-screen').hidden = false; }
         return Promise.resolve(null);
@@ -1487,6 +1575,9 @@
         } catch (err) {
           authHandledFor = null;
           console.error(err);
+          // Cleanse a dead/expired stored session so the next visit starts
+          // from a clean login instead of bounce-looping on the same token.
+          try { await dbClient.auth.signOut(); } catch (e) {}
           $('#app').hidden = true;
           $('#login-screen').hidden = false;
           $('#login-msg').className = 'msg err';
@@ -1530,8 +1621,8 @@
       const prev = sel.value;
       const activeServices = servicesLive.filter(s => s.is_active);
       if (activeServices.length) {
-        sel.innerHTML = activeServices.map(s => '<option value="' + s.id + '" data-price="' + s.unit_price + '" data-name="' + esc(s.name) + '">' + esc(s.name) + ' — ' + peso(s.unit_price) + '/' + esc(s.unit || 'kg') + '</option>').join('');
-        if (prev && activeServices.some(s => s.id === prev)) sel.value = prev;
+        sel.innerHTML = '<option value="">Select service…</option>' + activeServices.map(s => '<option value="' + s.id + '" data-price="' + s.unit_price + '" data-name="' + esc(s.name) + '">' + esc(s.name) + ' — ' + peso(s.unit_price) + '/' + esc(s.unit || 'kg') + '</option>').join('');
+        sel.value = (prev && activeServices.some(s => s.id === prev)) ? prev : '';
       }
     }
     async function loadLiveData() {
@@ -1586,6 +1677,7 @@
             kg: Number(o.weight_kg), total: Number(o.total_amount), status: o.status, priority: o.priority || 'regular',
             scent: o.scent || '', daysAgo: daysBetween(o.received_at), readyDaysAgo: daysBetween(o.ready_at),
             itemCount: o.item_count != null ? Number(o.item_count) : null, expectedReleaseAt: o.expected_release_at || null,
+            items: items.map(i => ({ name: (i.services && i.services.name) || 'Service', qty: Number(i.quantity), price: Number(i.unit_price), total: Number(i.line_total) })),
             receivedAt: o.received_at, readyAt: o.ready_at, releasedTo: o.released_to || '', remarks: o.remarks || '',
             history: histByOrder[o.id] && histByOrder[o.id].length ? histByOrder[o.id] : makeHistory(o.status, daysBetween(o.received_at))
           };
@@ -1599,7 +1691,7 @@
         }));
         inventory = (invR.data || []).map(i => ({
           id: i.id, name: i.name, unit: i.unit, onHand: Number(i.on_hand), dailyUse: Number(i.daily_use),
-          lead: Number(i.lead_time_days), safety: Number(i.safety_stock), supplierId: i.preferred_supplier_id || null, responsibleBy: i.responsible_by || null
+          lead: Number(i.lead_time_days), safety: Number(i.safety_stock), supplierId: i.preferred_supplier_id || null, responsibleBy: i.responsible_by || null, usagePerKg: Number(i.usage_per_kg || 0)
         }));
         appSettings = {};
         if (!appR.error) (appR.data || []).forEach(r => { appSettings[r.key] = r.value; });
@@ -1771,6 +1863,42 @@
       renderNeedsAndPickup();
       updateBadges();
     }
+    let shopMapInitPromise = null;
+    function initShopMap() {
+      if (shopMapInitPromise) return shopMapInitPromise;
+      shopMapInitPromise = (async () => {
+        const el = $('#shop-map');
+        if (!el || typeof L !== 'undefined') { if (el && typeof L !== 'undefined') renderShopMap(el); return; }
+        try {
+          await new Promise((resolve, reject) => {
+            const css = document.createElement('link');
+            css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+            document.head.appendChild(css);
+            const js = document.createElement('script');
+            js.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+            js.onload = resolve; js.onerror = reject;
+            document.head.appendChild(js);
+          });
+          renderShopMap(el);
+        } catch (err) {
+          console.warn('shop map failed to load', err);
+          if (el) el.innerHTML = '<p class="muted" style="padding:16px;">Map could not load (connection).<br>Purok 4, Tankulan, Manolo Fortich, Bukidnon · <a href="https://maps.app.goo.gl/ou523tQYFZXmjAbM7" target="_blank" rel="noopener">Get directions</a></p>';
+        }
+      })();
+      return shopMapInitPromise;
+    }
+    function renderShopMap(el) {
+      if (!el || el.dataset.mapReady || typeof L === 'undefined') return;
+      el.dataset.mapReady = '1';
+      el.innerHTML = '';
+      // Coordinates resolved from the shop's Google Maps link (goo.gl redirect -> place @lat,lng).
+      const map = L.map(el).setView([8.3651009, 124.865509], 16);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+      L.marker([8.3651009, 124.865509]).addTo(map)
+        .bindPopup('<b>GET Clean Laundry Lounge</b><br>Purok 4, Tankulan, Manolo Fortich, Bukidnon<br>Open daily 7:00 AM–7:00 PM<br><a href="https://maps.app.goo.gl/ou523tQYFZXmjAbM7" target="_blank" rel="noopener">Get directions</a>')
+        .openPopup();
+      setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 400);
+    }
     function barRow(label, n, pct, cls) {
       return '<div class="row-label">' + esc(label) + '</div><div class="track ' + (cls || '') + '"><i style="width:' + Math.min(100, pct) + '%"></i></div>';
     }
@@ -1851,6 +1979,14 @@
     const NEXT_STATUS = { received: 'washing', washing: 'drying', drying: 'waiting_to_fold', waiting_to_fold: 'folding', folding: 'ready', ready: 'released' };
     const STATUS_ICON = { received: '📥', washing: '🫧', drying: '💨', waiting_to_fold: '⏳', folding: '🧺', ready: '✓', released: '🏁', cancelled: '✕' };
     function statusLabel(s) { return String(s || '').replace(/_/g, ' '); }
+    function advanceLabel(o) {
+      const n = NEXT_STATUS[o.status];
+      if (!n) return '';
+      if (n === 'released') return 'Release';
+      if (o.status === 'folding') return '✓ Done folding';
+      if (n === 'folding') return 'Start folding';
+      return 'Advance → ' + statusLabel(n);
+    }
     function statusPill(o) { return '<span class="pill ' + o.status + '">' + (STATUS_ICON[o.status] || '') + ' ' + esc(statusLabel(o.status)) + '</span>'; }
     async function revertOrderStatus(orderId, prev) {
       if (!dbClient) return;
@@ -1859,22 +1995,38 @@
       renderOrders(); renderDashboard(); renderPayments(); renderReports();
       if (!$('#detail-drawer').hidden) openOrderDrawer(orderId, true);
     }
+    let statusUpdateInFlight = false;
     async function setOrderStatus(o, next, silent) {
       const prev = o.status;
       if (!dbClient) return prev;
+      if (statusUpdateInFlight) return prev;
       if (next === 'released') { openReleaseModal(o.id); return prev; }
+      statusUpdateInFlight = true;
       const patch = { status: next, updated_at: new Date().toISOString() };
       if (next === 'ready') patch.ready_at = new Date().toISOString();
       const { error } = await dbClient.from('job_orders').update(patch).eq('id', o.id);
       if (error) {
         console.error(error);
+        statusUpdateInFlight = false;
         toast('Could not update ' + o.no + '. Your role may not allow this change — ask the owner if it keeps failing.', 'err');
         return prev;
+      }
+      if (next === 'washing' && prev !== 'washing' && appSettings.auto_stock_deduct === true) {
+        for (const it of inventory.filter(i => (i.usagePerKg || 0) > 0)) {
+          const qty = Math.round(it.usagePerKg * Number(o.kg || 0) * 100) / 100;
+          if (!(qty > 0)) continue;
+          const { error: mErr } = await dbClient.from('stock_movements').insert({
+            item_id: it.id, move_type: 'usage', quantity: -qty,
+            note: 'Auto-deduct ' + o.no + ' (' + o.kg + ' kg)', moved_by: currentProfile ? currentProfile.id : null
+          });
+          if (mErr) console.warn('auto-deduct failed for', it.name, mErr.message);
+        }
       }
       await loadLiveData();
       renderOrders(); renderDashboard(); renderPayments(); renderReports();
       if (!$('#detail-drawer').hidden && $('#drawer-title').dataset.orderId === String(o.id)) openOrderDrawer(o.id, true);
       markSaved();
+      statusUpdateInFlight = false;
       if (!silent) toast(o.no + ' → ' + next + '.', 'ok', () => revertOrderStatus(o.id, prev));
       return prev;
     }
@@ -1885,7 +2037,7 @@
       const shown = rows.slice(0, pageLimit.orders);
       $('#orders-tbody').innerHTML = shown.map(o => {
         const st = payStatus(o);
-        const btn = NEXT_STATUS[o.status] ? '<button class="btn small secondary" data-advance="' + o.id + '">Advance → ' + NEXT_STATUS[o.status] + '</button>' : '<span class="muted">Done</span>';
+        const btn = NEXT_STATUS[o.status] ? '<button class="btn small secondary" data-advance="' + o.id + '">' + esc(advanceLabel(o)) + '</button>' : '<span class="muted">Done</span>';
         const menuBtn = '<button class="icon-btn" type="button" data-row-menu="' + o.id + '" aria-label="More actions for ' + esc(o.no) + '" title="More actions">⋯</button>';
         return '<tr class="' + (o.priority === 'rush' ? 'rush' : '') + '" data-order-row="' + o.id + '"><td><input type="checkbox" class="order-check" value="' + o.id + '" aria-label="Select ' + esc(o.no) + '" /></td>' +
           '<td><b>' + esc(o.no) + '</b>' + (o.priority === 'rush' ? ' <span class="pill warn">⚡ rush</span>' : '') + '<br><span class="muted">' + esc(o.service) + ' · ' + o.kg + 'kg</span></td>' +
@@ -1917,7 +2069,7 @@
         const colOrders = orders.filter(o => sts.includes(o.status));
         const cards = colOrders.map(o => {
           const next = NEXT_STATUS[o.status];
-          const btnLabel = o.status === 'ready' ? 'Release' : 'Advance → ' + statusLabel(next);
+          const btnLabel = advanceLabel(o);
           return '<div class="board-card"><b>' + esc(o.no) + '</b> · ' + o.kg + ' kg' +
             (o.status === 'waiting_to_fold' ? ' <span class="pill warn">waiting</span>' : '') +
             ((o.status === 'folding' || o.status === 'waiting_to_fold') ? '<br>Items: ' + (o.itemCount != null ? o.itemCount + ' of ' + o.itemCount : '—') : '') +
@@ -1944,6 +2096,16 @@
         return;
       }
       if (next === 'released') { openReleaseModal(id); return; }
+      if (o.status === 'folding' && next === 'ready') {
+        confirmAction('Done folding ' + o.no + '?',
+          (o.itemCount != null ? 'Items counted: ' + o.itemCount + ' of ' + o.itemCount + '. ' : '') + 'Mark this order ready for pickup?',
+          'Yes, done folding', async () => {
+            await setOrderStatus(o, 'ready');
+            $('#order-msg').className = 'msg ok';
+            $('#order-msg').textContent = o.no + ' → ready (folding done).';
+          }, { cancelLabel: 'No, keep folding' });
+        return;
+      }
       if (next === 'folding' && o.itemCount != null) {
         // Paper 3.2: check the item count at folding.
         confirmAction('Fold ' + o.no + '?', 'Counted at intake: ' + o.itemCount + ' item(s). Confirm the pieces in front of you match before folding starts.', 'Count matches — start folding', async () => {
@@ -2130,6 +2292,8 @@
         '<tr><td colspan="5" class="muted">No services yet — add one below.</td></tr>';
       const dm = $('#set-darkmode');
       if (dm) dm.checked = document.documentElement.dataset.theme === 'dark';
+      const ad = $('#set-autodeduct');
+      if (ad) ad.checked = appSettings.auto_stock_deduct === true;
       const rem = $('#set-remember');
       if (rem) { try { rem.checked = localStorage.getItem('dashlabada-remember') !== '0'; } catch (e) {} }
     }
@@ -2346,7 +2510,7 @@
         '<label class="field" for="drawer-status">Change status</label>' +
         '<select id="drawer-status">' + STATUS_FLOW.concat(['cancelled']).map(s => '<option value="' + s + '"' + (s === o.status ? ' selected' : '') + '>' + esc(statusLabel(s)) + '</option>').join('') + '</select>' +
         '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:16px;">' +
-        (NEXT_STATUS[o.status] ? '<button class="btn small secondary" type="button" id="drawer-advance">Advance → ' + NEXT_STATUS[o.status] + '</button>' : '') +
+        (NEXT_STATUS[o.status] ? '<button class="btn small secondary" type="button" id="drawer-advance">' + esc(advanceLabel(o)) + '</button>' : '') +
         (o.status === 'ready' ? '<button class="btn small teal" type="button" id="drawer-release">Release…</button>' : '') +
         (o.status === 'ready' && (customers.find(c => c.id === o.customerId) || {}).consent ? '<button class="btn small secondary" type="button" id="drawer-notice">📋 Copy ready notice</button>' : '') +
         '<button class="btn small" type="button" id="drawer-print">🖨 Print receipt / tag</button>' +
@@ -2401,6 +2565,33 @@
         cancelOrderWithReason(o);
       }
     }));
+    function openReceipt(orderNo) {
+      const o = orders.find(x => x.no === orderNo);
+      if (!o) return;
+      const modal = $('#receipt-modal');
+      modal.dataset.orderId = o.id;
+      const lines = (o.items && o.items.length ? o.items : [{ name: o.service, qty: o.kg, price: null, total: o.total }])
+        .map(i => '<div style="display:flex;justify-content:space-between;gap:10px;"><span>' + esc(i.name) + ' × ' + i.qty + '</span><b>' + peso(i.total) + '</b></div>').join('');
+      $('#receipt-body').innerHTML =
+        '<div style="text-align:center;margin-bottom:8px;"><b style="font-size:16px;">GET Clean Laundry Lounge</b><br><span class="muted">Tankulan, Manolo Fortich, Bukidnon</span></div>' +
+        '<div class="kv">Order: <b>' + esc(o.no) + '</b><br>Customer: ' + esc(custName(o.customerId)) +
+        '<br>Date: ' + esc(new Date(o.receivedAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })) +
+        '<br>Items: ' + (o.itemCount != null ? o.itemCount : '—') + '<br>Expected release: ' + (o.expectedReleaseAt ? esc(new Date(o.expectedReleaseAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : '—') + '</div>' +
+        '<div style="border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:8px 0;margin:8px 0;">' + lines + '</div>' +
+        '<div style="display:flex;justify-content:space-between;"><span>Total</span><b>' + peso(o.total) + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;"><span>Paid</span><span>' + peso(paidFor(o.id)) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;"><span>Balance</span><b>' + peso(Math.max(0, o.total - paidFor(o.id))) + '</b></div>' +
+        '<p class="muted" style="margin-top:8px;">Status: received. Present this receipt/tag at pickup.</p>';
+      $('#receipt-overlay').hidden = false;
+      modal.hidden = false;
+    }
+    function closeReceipt() { $('#receipt-overlay').hidden = true; $('#receipt-modal').hidden = true; }
+    $('#receipt-done-btn').addEventListener('click', closeReceipt);
+    $('#receipt-overlay').addEventListener('click', closeReceipt);
+    $('#receipt-print-btn').addEventListener('click', () => {
+      const id = $('#receipt-modal').dataset.orderId;
+      if (id) printOrder(id);
+    });
     function printOrder(id) {
       const o = orders.find(x => x.id === id); if (!o) return;
       const bal = o.total - paidFor(o.id);
@@ -2408,7 +2599,9 @@
         '<h1 style="font-size:20px;">GET Clean Laundry Lounge</h1><p>Tankulan, Manolo Fortich, Bukidnon</p>' +
         '<p style="font-size:22px;margin:14px 0 2px;"><b>' + esc(o.no) + '</b></p>' +
         '<p>Customer: ' + esc(custName(o.customerId)) + '<br>Service: ' + esc(o.service) + ' · ' + o.kg + ' kg · ' + esc(o.scent || '-') +
-        '<br>Status: ' + o.status + (o.priority === 'rush' ? ' · RUSH' : '') + '<br>Total: ' + peso(o.total) + ' · Paid: ' + peso(paidFor(o.id)) + ' · Balance: ' + peso(bal) + '</p>' +
+        '<br>Items: ' + (o.itemCount != null ? o.itemCount : '—') + '<br>Expected release: ' + (o.expectedReleaseAt ? new Date(o.expectedReleaseAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—') +
+        ((o.items && o.items.length) ? '<br>' + o.items.map(i => esc(i.name) + ' × ' + i.qty + ' = ' + peso(i.total)).join('<br>') : '') +
+        '<br>Status: ' + statusLabel(o.status) + (o.priority === 'rush' ? ' · RUSH' : '') + '<br>Total: ' + peso(o.total) + ' · Paid: ' + peso(paidFor(o.id)) + ' · Balance: ' + peso(bal) + '</p>' +
         '<div class="barcode"></div><p style="text-align:center;letter-spacing:3px;">' + esc(o.no) + '</p>' +
         '<p style="font-size:11px;">Present this slip / tag at pickup. (Tag layout — placeholder barcode pending QR/scanner setup.)</p>';
       window.print();
@@ -2656,7 +2849,6 @@
       }
     });
     function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-    $('#settings-logout-btn').addEventListener('click', confirmLogout);
 
     /* ---------- Events: customers ---------- */
     $('#new-customer-btn').addEventListener('click', () => {
@@ -2715,6 +2907,23 @@
     ['order-weight', 'order-service', 'order-priority', 'order-soap'].forEach(id => {
       const el = $('#' + id); if (el) el.addEventListener('input', updateEstimate);
     });
+    $$('[data-expected-preset]').forEach(btn => btn.addEventListener('click', () => {
+      const now = new Date();
+      const at = (base, h, mi) => { const d = new Date(base); d.setHours(h, mi || 0, 0, 0); return d; };
+      let target;
+      switch (btn.dataset.expectedPreset) {
+        case 'plus4': target = new Date(now.getTime() + 4 * 3600e3); break;
+        case 'today17': target = at(now, 17, 0); break;
+        case 'tmw9': target = at(new Date(now.getTime() + 864e5), 9, 0); break;
+        case 'tmw17': target = at(new Date(now.getTime() + 864e5), 17, 0); break;
+        default: target = now;
+      }
+      const pad = (n) => String(n).padStart(2, '0');
+      const el = $('#order-expected');
+      el.value = target.getFullYear() + '-' + pad(target.getMonth() + 1) + '-' + pad(target.getDate()) + 'T' + pad(target.getHours()) + ':' + pad(target.getMinutes());
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
     $('#order-status-filter').addEventListener('change', renderOrders);
     $('#order-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2725,6 +2934,10 @@
       const custId = $('#order-customer').value;
       fieldError('err-order-customer', custId ? '' : 'Choose a customer (or quick-add a walk-in above).');
       if (!custId) valid = false;
+      fieldError('err-order-service', $('#order-service').value ? '' : 'Choose a service.');
+      if (!$('#order-service').value) valid = false;
+      fieldError('err-order-priority', $('#order-priority').value ? '' : 'Choose Regular or Rush.');
+      if (!$('#order-priority').value) valid = false;
       const itemsRaw = $('#order-items').value;
       const itemCount = itemsRaw === '' ? null : parseInt(itemsRaw, 10);
       fieldError('err-order-items', (itemCount == null || (Number.isInteger(itemCount) && itemCount >= 0)) ? '' : 'Item count must be 0 or more.');
@@ -2741,7 +2954,7 @@
       const expectedRaw = $('#order-expected').value;
       const { data: created, error } = await dbClient.rpc('create_job_order', {
         p_customer_id: custId, p_service_id: sel.value, p_quantity: kg,
-        p_unit_price: unitPrice, p_scent: $('#order-scent').value, p_priority: $('#order-priority').value,
+        p_unit_price: unitPrice, p_scent: $('#order-scent').value || null, p_priority: $('#order-priority').value,
         p_item_count: itemCount, p_expected_release_at: expectedRaw ? new Date(expectedRaw).toISOString() : null,
         p_soap_qty: soapQty || 0
       });
@@ -2762,6 +2975,7 @@
       await loadLiveData();
       toast('Order ' + created.order_no + ' created.', 'ok');
       renderOrders(); renderDashboard(); renderPayments(); renderReports();
+      openReceipt(created.order_no);
     });
 
     /* ---------- Events: payments ---------- */
@@ -2933,6 +3147,7 @@
       fillItemSupplierSelect();
       $('#item-supplier').value = item.supplierId || '';
       $('#item-responsible').value = item.responsibleBy || '';
+      $('#item-usagekg').value = item.usagePerKg || 0;
       $('#item-msg').textContent = '';
       $('#item-form-panel').hidden = false;
       $('#item-name').focus();
@@ -2951,13 +3166,13 @@
       let error;
       if (editId) {
         ({ error } = await dbClient.from('inventory_items').update({
-          name: name, unit: unit, daily_use: daily, lead_time_days: lead, safety_stock: safety, preferred_supplier_id: supplierId, responsible_by: $('#item-responsible').value || null, updated_at: new Date().toISOString()
+          name: name, unit: unit, daily_use: daily, lead_time_days: lead, safety_stock: safety, preferred_supplier_id: supplierId, responsible_by: $('#item-responsible').value || null, usage_per_kg: parseFloat($('#item-usagekg').value || 0) || 0, updated_at: new Date().toISOString()
         }).eq('id', editId));
       } else {
         const onHand = parseFloat($('#item-onhand').value || 0);
         if (!(onHand >= 0)) { msg(false, 'On hand must be 0 or more.'); return; }
         ({ error } = await dbClient.from('inventory_items').insert({
-          name: name, unit: unit, on_hand: onHand, daily_use: daily, lead_time_days: lead, safety_stock: safety, preferred_supplier_id: supplierId, responsible_by: $('#item-responsible').value || null
+          name: name, unit: unit, on_hand: onHand, daily_use: daily, lead_time_days: lead, safety_stock: safety, preferred_supplier_id: supplierId, responsible_by: $('#item-responsible').value || null, usage_per_kg: parseFloat($('#item-usagekg').value || 0) || 0
         }));
       }
       if (error) {
@@ -3155,7 +3370,38 @@
 
     /* ---------- Events: reports / settings / ai ---------- */
     $('#export-csv-btn').addEventListener('click', () => { const r = reportRows(); download(r.name, r.csv, 'text/csv'); $('#report-msg').className = 'msg ok'; $('#report-msg').textContent = 'Exported ' + r.name + '.'; });
-    $('#export-json-btn').addEventListener('click', () => { download('dashlabada-report.json', JSON.stringify({ orders, paymentsData, inventory }, null, 2), 'application/json'); $('#report-msg').className = 'msg ok'; $('#report-msg').textContent = 'Exported dashlabada-report.json.'; });
+    $('#export-json-btn').addEventListener('click', () => {
+      const type = $('#report-type').value;
+      const period = reportMonth() === 'all' ? 'All periods' : reportMonth();
+      let title, head, rows, summary;
+      if (type === 'orders') {
+        title = 'Job orders'; head = ['Order', 'Customer', 'Service', 'Kg', 'Total', 'Status'];
+        const list = monthOrders();
+        rows = list.map(o => [o.no, custName(o.customerId), o.service, o.kg, peso(o.total), statusLabel(o.status)]);
+        summary = list.length + ' order(s) · sales ' + peso0(list.reduce((s, o) => s + Number(o.total || 0), 0));
+      } else if (type === 'inventory') {
+        title = 'Inventory'; head = ['Item', 'On hand', 'Reorder point', 'Status'];
+        rows = inventory.map(i => [i.name, i.onHand + ' ' + i.unit, (+reorderPoint(i).toFixed(2)) + ' ' + i.unit, invStatus(i)]);
+        summary = inventory.length + ' item(s)';
+      } else {
+        title = 'Payments'; head = ['Order', 'Method', 'Amount paid', 'Reference', 'Time'];
+        const list = monthPayments();
+        rows = list.map(p => { const o = orders.find(x => x.id === p.orderId); return [o ? o.no : '—', p.method, peso(p.amount), p.ref || '—', p.at]; });
+        summary = list.length + ' payment(s) · collected ' + peso0(list.reduce((s, p) => s + Number(p.amount), 0));
+      }
+      const tableHtml = '<table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+        rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+      const win = window.open('', '_blank');
+      if (!win) { $('#report-msg').className = 'msg err'; $('#report-msg').textContent = 'Popup blocked — allow popups for this site to export the PDF.'; return; }
+      win.document.write('<!DOCTYPE html><html><head><title>DashLabada report</title><style>body{font-family:"Segoe UI",Arial,sans-serif;padding:24px;color:#16303d}h1{font-size:18px;margin:0 0 4px}table{border-collapse:collapse;width:100%;font-size:12px;margin-top:12px}th,td{border-bottom:1px solid #dbe7ed;padding:6px 8px;text-align:left}th{color:#5c7886;text-transform:uppercase;font-size:10px;letter-spacing:.5px}</style></head><body>' +
+        '<h1>GET Clean Laundry Lounge — DashLabada</h1><p style="margin:2px 0;"><b>' + esc(title) + ' report</b> · Period: ' + esc(period) + '</p>' +
+        '<p style="margin:2px 0;">' + esc(summary) + ' · Generated ' + new Date().toLocaleString('en-PH') + '</p>' + tableHtml + '</body></html>');
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 350);
+      $('#report-msg').className = 'msg ok';
+      $('#report-msg').textContent = 'PDF preview opened — choose “Save as PDF” in the print dialog.';
+    });
     $('#backup-btn').addEventListener('click', async () => {
       const content = JSON.stringify({ exportedAt: new Date().toISOString(), customers, orders, paymentsData, inventory, suppliers, users }, null, 2);
       download('dashlabada-backup.json', content, 'application/json');
@@ -3172,6 +3418,21 @@
       const m = $('#settings-msg');
       m.className = 'msg ok';
       m.textContent = e.target.checked ? 'Dark mode on (saved on this device).' : 'Light mode on (saved on this device).';
+    });
+    $('#set-autodeduct').addEventListener('change', async (e) => {
+      const on = e.target.checked;
+      const { error } = await dbClient.from('app_settings').upsert({ key: 'auto_stock_deduct', value: on, updated_by: currentProfile ? currentProfile.id : null, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+      const m = $('#settings-msg');
+      if (error) {
+        console.error(error);
+        e.target.checked = !on;
+        m.className = 'msg err'; m.textContent = 'Could not save the auto-deduct setting (owner only).';
+        return;
+      }
+      m.className = 'msg ok';
+      m.textContent = on ? 'Auto-deduct ON: supplies with a “Use per kg” rate are deducted when an order starts washing.' : 'Auto-deduct OFF: stock changes only via manual movements and PO receiving.';
+      toast(on ? 'Auto-deduct on.' : 'Auto-deduct off.', 'ok');
+      await loadLiveData();
     });
     $('#set-remember').addEventListener('change', (e) => {
       const remember = e.target.checked;
@@ -3575,7 +3836,16 @@
       // loading inline here can stall signInWithPassword indefinitely ("Logging in…"
       // never clears). The INITIAL_SESSION event fired on subscribe covers the
       // already-signed-in case, so no separate getSession() drive is needed.
-      dbClient.auth.onAuthStateChange((_event, session) => { setTimeout(() => { handleSession(session); }, 0); });
+      dbClient.auth.onAuthStateChange((_event, session) => { setTimeout(() => { handleSession(session, _event); }, 0); });
+      const shopMapEl = $('#shop-map');
+      if (shopMapEl && 'IntersectionObserver' in window) {
+        const shopMapObs = new IntersectionObserver((entries) => {
+          if (entries.some(en => en.isIntersecting)) { initShopMap(); shopMapObs.disconnect(); }
+        }, { threshold: 0.15 });
+        shopMapObs.observe(shopMapEl);
+      } else if (shopMapEl) {
+        initShopMap();
+      }
     }
     renderAll();
     restoreDraft();
