@@ -348,6 +348,7 @@
     .login-brand { display: none; }
     .login-form-side { background: transparent; }
     .login-box { background: #fff; border-radius: 10px; box-shadow: 0 18px 50px rgba(3,20,40,.45); padding: 30px 30px 22px; }
+    .login-wrap { background: linear-gradient(rgba(10,47,82,.88), rgba(10,47,82,.80)), url('assets/login-bg.jpg') center/cover no-repeat, linear-gradient(180deg, #0a2f52, #0d3b66); }
     .login-box .row label { display: none; }
     .login-box .row { justify-content: flex-end; }
     .auth-div, .google-btn, #google-note { display: none !important; }
@@ -686,6 +687,7 @@
                   <select id="cust-tier"><option>new</option><option>regular</option><option>loyal</option></select></div>
               </div>
               <label style="display:block;margin:12px 0;font-size:13px;"><input type="checkbox" id="cust-consent" /> Consent to receive ready-for-pickup notices (RA 10173)</label>
+              <label style="display:block;margin:0 0 12px;font-size:13px;"><input type="checkbox" id="cust-active" checked /> Active customer (uncheck to deactivate — hidden from order dropdowns, kept in Profiling)</label>
               <button class="btn teal" type="submit" id="cust-submit-btn">Save customer</button>
               <div class="msg" id="cust-msg"></div>
             </form>
@@ -756,7 +758,9 @@
                   <button type="button" class="btn small secondary" data-expected-preset="today17">Today 5 PM</button>
                   <button type="button" class="btn small secondary" data-expected-preset="tmw9">Tomorrow 9 AM</button>
                   <button type="button" class="btn small secondary" data-expected-preset="tmw17">Tomorrow 5 PM</button>
+                  <button type="button" class="btn small secondary" data-expected-preset="clear">✕ Clear date</button>
                 </div>
+                <p class="muted" id="expected-echo" style="margin-top:4px;">No expected release date set.</p>
                 <p class="muted" style="margin-top:10px;">Privacy notice (RA 10173): we store the customer name and contact number only to handle this order and, with consent, to send ready-for-pickup messages. Ask at the counter to view, correct or delete your details.</p>
                 <div class="field-error" id="err-order-total"></div>
                 <p class="kv" style="margin-top:12px;">Estimated total: <b id="order-estimate">₱135.00</b> <span class="muted" id="draft-status"></span></p>
@@ -900,6 +904,7 @@
                 <div><label class="field" for="item-lead">Lead time (days) *</label><input type="number" id="item-lead" min="0" step="0.5" value="2" required /></div>
                 <div><label class="field" for="item-safety">Safety stock</label><input type="number" id="item-safety" min="0" step="0.01" value="0" /></div>
                 <div><label class="field" for="item-usagekg">Use per kg (auto-deduct)</label><input type="number" id="item-usagekg" min="0" step="0.001" value="0" /></div>
+                <div><label class="field">Status</label><label style="font-size:13px;"><input type="checkbox" id="item-active" checked /> Active item</label></div>
               </div>
               <p class="muted" style="margin-top:8px;">Reorder point is computed by the database: daily use × lead time + safety stock. Stock levels change only through Stock in / Record usage (and receiving purchase orders).</p>
               <button class="btn teal" type="submit" id="item-submit-btn" style="margin-top:10px;">Add item</button>
@@ -949,6 +954,7 @@
                 <div><label class="field" for="sup-contact">Contact no.</label><input type="text" id="sup-contact" placeholder="09xx xxx xxxx" /></div>
                 <div><label class="field" for="sup-supplies">Supplies</label><input type="text" id="sup-supplies" placeholder="e.g. Detergent, bags" /></div>
                 <div><label class="field" for="sup-lead">Lead time (days)</label><input type="number" id="sup-lead" min="0" step="0.5" placeholder="2" /></div>
+                <div><label class="field">Status</label><label style="font-size:13px;"><input type="checkbox" id="sup-active" checked /> Active supplier</label></div>
               </div>
               <button class="btn teal" type="submit" id="sup-submit-btn" style="margin-top:12px;">Save supplier</button>
               <div class="msg" id="sup-msg"></div>
@@ -1133,6 +1139,7 @@
               <p class="muted">Sign-ins' record changes, stock movements and payments are logged automatically (§4.3 logging policy). This log is read-only here.</p>
               <div id="activity-list"></div>
               <button class="btn small secondary" id="activity-refresh" type="button" style="margin-top:8px;">Refresh</button>
+              <button class="btn small secondary" id="activity-toggle" type="button" style="margin-top:8px;">Show all</button>
             </div>
             <div class="panel">
               <h2>Privacy notice (RA 10173)</h2>
@@ -1287,6 +1294,7 @@
     let lastBackup = null; // latest public.backup_logs row (owner view)
     let dashChartMode = 'loads'; // paper Fig.8 dashboard chart defaults to loads ('sales' kept in Reports)
     let ordersViewMode = 'board'; // paper Fig.10 screen is the folding board; table kept in DOM
+    const expandedBoardCols = new Set();
     let users = []; // loaded live from public.profiles (Settings, owner view)
     let servicesLive = []; // loaded live from public.services
     let dash = { ordersToday: 0, salesToday: 0, ready: 0, readyOverdue: 0 };
@@ -1466,6 +1474,8 @@
 
     async function doLogout() {
       try { if (dbClient) await dbClient.auth.signOut(); } catch (e) {}
+      try { localStorage.removeItem(NOTIF_SEEN_KEY); } catch (e) {}
+      clearAuthForms();
       currentProfile = null;
       $('#app').hidden = true;
       $('#login-screen').hidden = false;
@@ -1638,8 +1648,8 @@
           dbClient.from('services').select('*').order('name'),
           dbClient.from('job_orders').select('*, job_order_items(quantity, unit_price, service_id, services(name, unit_price))').order('received_at', { ascending: false }),
           dbClient.from('payments').select('*').order('paid_at', { ascending: false }),
-          dbClient.from('inventory_items').select('*').eq('is_active', true).order('name'),
-          dbClient.from('suppliers').select('*').eq('is_active', true).order('name'),
+          dbClient.from('inventory_items').select('*').order('name'),
+          dbClient.from('suppliers').select('*').order('name'),
           dbClient.from('complaints').select('*').order('created_at', { ascending: false }),
           dbClient.from('profiles').select('*').order('created_at'),
           dbClient.from('v_dashboard_today').select('*').maybeSingle(),
@@ -1657,7 +1667,7 @@
         servicesLive = servR.data || [];
         customers = (custR.data || []).map(c => ({
           id: c.id, code: c.customer_code, name: c.full_name, phone: c.phone || '', scent: c.scent_preference || '',
-          tier: c.tier || 'new', visits: 0, consent: !!c.consent_contact
+          tier: c.tier || 'new', visits: 0, consent: !!c.consent_contact, active: c.is_active !== false
         }));
         const histByOrder = {};
         (histR.data || []).forEach(h => {
@@ -1691,7 +1701,7 @@
         }));
         inventory = (invR.data || []).map(i => ({
           id: i.id, name: i.name, unit: i.unit, onHand: Number(i.on_hand), dailyUse: Number(i.daily_use),
-          lead: Number(i.lead_time_days), safety: Number(i.safety_stock), supplierId: i.preferred_supplier_id || null, responsibleBy: i.responsible_by || null, usagePerKg: Number(i.usage_per_kg || 0)
+          lead: Number(i.lead_time_days), safety: Number(i.safety_stock), supplierId: i.preferred_supplier_id || null, responsibleBy: i.responsible_by || null, usagePerKg: Number(i.usage_per_kg || 0), active: i.is_active !== false
         }));
         appSettings = {};
         if (!appR.error) (appR.data || []).forEach(r => { appSettings[r.key] = r.value; });
@@ -1699,7 +1709,7 @@
         activityLogs = actR.error ? [] : (actR.data || []);
         lastBackup = (!bakR.error && bakR.data && bakR.data[0]) ? bakR.data[0] : null;
         suppliers = supR.error ? [] : (supR.data || []).map(s => ({
-          id: s.id, name: s.name, supplies: s.supplies || '', contact: s.contact_no || '', lead: s.lead_time_days != null ? Number(s.lead_time_days) : '—'
+          id: s.id, name: s.name, supplies: s.supplies || '', contact: s.contact_no || '', lead: s.lead_time_days != null ? Number(s.lead_time_days) : '—', active: s.is_active !== false
         }));
         complaints = compR.error ? [] : (compR.data || []).map(c => {
           const o = orders.find(x => x.id === c.job_order_id);
@@ -1765,7 +1775,7 @@
         items.push({ icon: '⏰', text: o.no + ' ready for ' + (o.readyDaysAgo) + ' day(s) — ' + custName(o.customerId), screen: 'job-orders', orderId: o.id }));
       orders.filter(o => o.status === 'ready' && payStatus(o) !== 'paid').forEach(o =>
         items.push({ icon: '₱', text: o.no + ' ready but unpaid (' + peso(o.total - paidFor(o.id)) + ' balance)', screen: 'payments', orderId: o.id }));
-      inventory.filter(i => invStatus(i) !== 'ok').forEach(i =>
+      inventory.filter(i => i.active !== false && invStatus(i) !== 'ok').forEach(i =>
         items.push({ icon: '▣', text: i.name + ' is ' + invStatus(i) + ' — ' + i.onHand + ' ' + i.unit + ' left', screen: 'inventory', orderId: null }));
       complaints.filter(c => c.status === 'open').forEach(c =>
         items.push({ icon: '✉', text: 'Open complaint (' + c.orderNo + '): ' + c.text, screen: 'job-orders', orderId: null }));
@@ -1774,18 +1784,31 @@
     function attentionRowHTML(it) {
       return '<button type="button" class="attention-row" data-goto="' + it.screen + '"' + (it.orderId ? ' data-order="' + it.orderId + '"' : '') + '><span aria-hidden="true">' + it.icon + '</span><span>' + esc(it.text) + '</span></button>';
     }
+    const NOTIF_SEEN_KEY = 'dashlabada-notif-seen';
+    function notifKey(it) { return it.icon + '|' + (it.orderId || String(it.text || '').split('—')[0].trim()); }
+    function getSeenNotifs() { try { return new Set(JSON.parse(localStorage.getItem(NOTIF_SEEN_KEY) || '[]')); } catch (e) { return new Set(); } }
+    function markNotifsSeen(items) {
+      try {
+        const s = getSeenNotifs();
+        items.forEach(it => s.add(notifKey(it)));
+        localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(Array.from(s).slice(-200)));
+      } catch (e) {}
+    }
     function updateBadges() {
       const ready = dash.ready;
-      const low = inventory.filter(i => invStatus(i) !== 'ok').length;
+      const low = inventory.filter(i => i.active !== false && invStatus(i) !== 'ok').length;
       const unpaid = orders.filter(o => payStatus(o) !== 'paid' && o.status !== 'cancelled').length;
-      const needs = needsAttentionItems().length;
+      const items = needsAttentionItems();
+      const seen = getSeenNotifs();
+      const unseen = items.filter(it => !seen.has(notifKey(it))).length;
       const bj = $('#badge-joborders'); if (bj) bj.textContent = ready;
       const bi = $('#badge-inventory'); if (bi) bi.textContent = low;
       const bp = $('#badge-payments'); if (bp) { bp.hidden = unpaid === 0; bp.textContent = unpaid; }
-      const bc = $('#bell-count'); if (bc) bc.textContent = needs;
+      const bc = $('#bell-count');
+      if (bc) { bc.textContent = unseen; bc.style.display = unseen ? '' : 'none'; }
       const bl = $('#bell-list');
-      if (bl) bl.innerHTML = needsAttentionItems().length
-        ? needsAttentionItems().map(it => '<button type="button" class="item" data-goto="' + it.screen + '"' + (it.orderId ? ' data-order="' + it.orderId + '"' : '') + '>' + it.icon + ' ' + esc(it.text) + '</button>').join('')
+      if (bl) bl.innerHTML = items.length
+        ? items.map(it => '<button type="button" class="item" data-goto="' + it.screen + '"' + (it.orderId ? ' data-order="' + it.orderId + '"' : '') + '>' + it.icon + ' ' + esc(it.text) + '</button>').join('')
         : '<div class="item">All clear — nothing needs attention.</div>';
       wireAttentionRows();
     }
@@ -1830,7 +1853,7 @@
       const waitN = orders.filter(x => x.status === 'waiting_to_fold').length;
       const kw = $('#kpi-waiting'); if (kw) kw.textContent = waitN;
       const kwSub = $('#kpi-waiting-sub'); if (kwSub) kwSub.textContent = waitN > 0 ? 'Next: folding queue' : 'Queue clear';
-      const lowN = inventory.filter(i => invStatus(i) !== 'ok').length;
+      const lowN = inventory.filter(i => i.active !== false && invStatus(i) !== 'ok').length;
       $('#kpi-low').textContent = lowN;
       const rsub = $('#kpi-ready-sub');
       if (rsub) { rsub.textContent = dash.readyOverdue > 0 ? dash.readyOverdue + ' waiting over 2 days' : 'All caught up'; rsub.classList.toggle('bad', dash.readyOverdue > 0); }
@@ -1909,7 +1932,7 @@
       rows = sortRows(rows, 'customers', (c, k) => k === 'visits' ? c.visits : String(c[k] || '').toLowerCase());
       const shown = rows.slice(0, pageLimit.customers);
       $('#customers-tbody').innerHTML = shown.map(c =>
-        '<tr data-id="' + c.id + '" tabindex="0"><td>' + esc(c.name) + '</td><td>' + esc(c.phone || '—') +
+        '<tr data-id="' + c.id + '" tabindex="0"><td>' + esc(c.name) + (c.active === false ? ' <span class="pill bad">inactive</span>' : '') + '</td><td>' + esc(c.phone || '—') +
         '</td><td>' + c.visits + '</td><td>' + (c.consent ? 'Yes' : 'No') + '</td></tr>').join('');
       $('#customers-empty').hidden = rows.length > 0;
       const more = $('#customers-more'); if (more) { more.hidden = rows.length <= shown.length; more.textContent = 'Load more (' + (rows.length - shown.length) + ' remaining)'; }
@@ -1944,6 +1967,7 @@
       if (Array.from($('#cust-scent').options).some(o => o.value === c.scent)) $('#cust-scent').value = c.scent;
       if (Array.from($('#cust-tier').options).some(o => o.value === c.tier)) $('#cust-tier').value = c.tier;
       $('#cust-consent').checked = !!c.consent;
+      $('#cust-active').checked = c.active !== false;
       $('#cust-msg').textContent = '';
       $('#customer-form-panel').hidden = false;
       $('#cust-name').focus();
@@ -1956,10 +1980,11 @@
     function fillCustomerSelects() {
       const oc = $('#order-customer');
       const prevCust = oc ? oc.value : '';
-      const opts = customers.map(c => '<option value="' + c.id + '">' + esc(c.name) + ' (' + esc(c.code) + ')</option>').join('');
-      if (oc) { oc.innerHTML = '<option value="">Select customer…</option>' + opts; oc.value = (prevCust && customers.some(c => c.id === prevCust)) ? prevCust : ''; }
+      const activeCustomers = customers.filter(c => c.active !== false);
+      const opts = activeCustomers.map(c => '<option value="' + c.id + '">' + esc(c.name) + ' (' + esc(c.code) + ')</option>').join('');
+      if (oc) { oc.innerHTML = '<option value="">Select customer…</option>' + opts; oc.value = (prevCust && activeCustomers.some(c => c.id === prevCust)) ? prevCust : ''; }
       const custHint = $('#order-customer-empty-hint');
-      if (custHint) custHint.hidden = customers.length > 0;
+      if (custHint) custHint.hidden = activeCustomers.length > 0;
       const po = $('#pay-order');
       const prevPay = po ? po.value : '';
       if (po) {
@@ -1969,10 +1994,10 @@
       }
       const si = $('#stock-item');
       const prevStock = si ? si.value : '';
-      if (si) { si.innerHTML = '<option value="">Select item…</option>' + inventory.map(i => '<option value="' + i.id + '">' + esc(i.name) + '</option>').join(''); si.value = (prevStock && inventory.some(i => i.id === prevStock)) ? prevStock : ''; }
+      if (si) { si.innerHTML = '<option value="">Select item…</option>' + inventory.filter(i => i.active !== false).map(i => '<option value="' + i.id + '">' + esc(i.name) + '</option>').join(''); si.value = (prevStock && inventory.some(i => i.id === prevStock && i.active !== false)) ? prevStock : ''; }
       const ai = $('#adj-item');
       const prevAdj = ai ? ai.value : '';
-      if (ai) { ai.innerHTML = '<option value="">Select item…</option>' + inventory.map(i => '<option value="' + i.id + '">' + esc(i.name) + ' (now ' + i.onHand + ' ' + esc(i.unit) + ')</option>').join(''); ai.value = (prevAdj && inventory.some(i => i.id === prevAdj)) ? prevAdj : ''; }
+      if (ai) { ai.innerHTML = '<option value="">Select item…</option>' + inventory.filter(i => i.active !== false).map(i => '<option value="' + i.id + '">' + esc(i.name) + ' (now ' + i.onHand + ' ' + esc(i.unit) + ')</option>').join(''); ai.value = (prevAdj && inventory.some(i => i.id === prevAdj && i.active !== false)) ? prevAdj : ''; }
       updatePaymentDefaults();
     }
 
@@ -2065,9 +2090,11 @@
         ['Folding', ['waiting_to_fold', 'folding']],
         ['Ready', ['ready']]
       ];
-      board.innerHTML = '<div class="board-grid">' + cols.map(([label, sts]) => {
+      board.innerHTML = '<div class="board-grid">' + cols.map(([label, sts], ci) => {
         const colOrders = orders.filter(o => sts.includes(o.status));
-        const cards = colOrders.map(o => {
+        const expanded = expandedBoardCols.has(ci);
+        const visibleOrders = expanded ? colOrders : colOrders.slice(0, 5);
+        const cards = visibleOrders.map(o => {
           const next = NEXT_STATUS[o.status];
           const btnLabel = advanceLabel(o);
           return '<div class="board-card"><b>' + esc(o.no) + '</b> · ' + o.kg + ' kg' +
@@ -2077,9 +2104,17 @@
             (next ? '<div style="margin-top:6px;"><button class="btn small secondary" type="button" data-board-advance="' + o.id + '">' + esc(btnLabel) + '</button></div>' : '') +
             '</div>';
         }).join('');
-        return '<div class="board-col"><h3>' + label + ' (' + colOrders.length + ')</h3>' + (cards || '<p class="muted">None</p>') + '</div>';
+        const footer = colOrders.length > 5
+          ? '<button class="btn small secondary" type="button" data-board-expand="' + ci + '" style="width:100%;">' + (expanded ? 'Show less ▴' : 'View all (' + colOrders.length + ') ▾') + '</button>'
+          : '';
+        return '<div class="board-col"><h3>' + label + ' (' + colOrders.length + ')</h3>' + (cards || '<p class="muted">None</p>') + footer + '</div>';
       }).join('') + '</div>';
       $$('#folding-board [data-board-advance]').forEach(b => b.addEventListener('click', () => advanceOrder(b.dataset.boardAdvance)));
+      $$('#folding-board [data-board-expand]').forEach(b => b.addEventListener('click', () => {
+        const ci = Number(b.dataset.boardExpand);
+        if (expandedBoardCols.has(ci)) expandedBoardCols.delete(ci); else expandedBoardCols.add(ci);
+        renderFoldingBoard();
+      }));
     }
     function selectedOrderIds() { return $$('#orders-tbody .order-check:checked').map(c => c.value); }
     function updateBulkCount() {
@@ -2112,7 +2147,7 @@
           await setOrderStatus(o, next);
           $('#order-msg').className = 'msg ok';
           $('#order-msg').textContent = o.no + ' → folding (count checked).';
-        });
+        }, { cancelLabel: 'No, not yet' });
         return;
       }
       setOrderStatus(o, next);
@@ -2190,7 +2225,7 @@
         const r = reorderPoint(i), st = invStatus(i);
         const pct = Math.min(100, Math.round(i.onHand / Math.max(1, r * 2) * 100));
         const cls = st === 'critical' ? 'bad' : (st === 'low' ? 'warn' : '');
-        return '<tr><td><b>' + esc(i.name) + '</b><br><span class="muted">per ' + esc(i.unit) + '</span></td>' +
+        return '<tr><td><b>' + esc(i.name) + '</b>' + (i.active === false ? ' <span class="pill bad">inactive</span>' : '') + '<br><span class="muted">per ' + esc(i.unit) + '</span></td>' +
           '<td>' + i.onHand + ' ' + esc(i.unit) + '</td>' +
           '<td style="min-width:130px;"><div class="track ' + cls + '"><i style="width:' + pct + '%"></i></div></td>' +
           '<td>' + (+r.toFixed(2)) + ' ' + esc(i.unit) + '</td>' +
@@ -2227,10 +2262,10 @@
     function poItemsOf(poId) { return purchaseOrderItems.filter(i => i.poId === poId); }
     function renderSuppliers() {
       $('#suppliers-tbody').innerHTML = suppliers.map(s =>
-        '<tr><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.supplies) + '</td><td>' + s.lead + ' days</td><td>' + esc(s.contact) + '</td>' +
+        '<tr><td><b>' + esc(s.name) + '</b>' + (s.active === false ? ' <span class="pill bad">inactive</span>' : '') + '</td><td>' + esc(s.supplies) + '</td><td>' + s.lead + ' days</td><td>' + esc(s.contact) + '</td>' +
         '<td><button class="btn small secondary" type="button" data-sup-edit="' + s.id + '">✎ Edit</button></td></tr>').join('') ||
         '<tr><td colspan="5" class="muted">No suppliers yet — use “+ New supplier”.</td></tr>';
-      const low = inventory.filter(i => invStatus(i) !== 'ok');
+      const low = inventory.filter(i => i.active !== false && invStatus(i) !== 'ok');
       $('#suggested-po').innerHTML = low.length
         ? low.map(i => '<div class="insight"><b>' + esc(i.name) + '</b> — ' + i.onHand + ' ' + esc(i.unit) + ' left (reorder at ' + (+reorderPoint(i).toFixed(2)) + '). Suggested: order ~' + Math.ceil(Math.max(1, reorderPoint(i) * 2 - i.onHand)) + ' ' + esc(i.unit) + '.</div>').join('')
         : '<p class="muted">Nothing is at or below its reorder point right now.</p>';
@@ -2269,6 +2304,7 @@
         let actions = '';
         if (canResolve && c.status === 'open') actions = '<button class="btn small secondary" type="button" data-comp-progress="' + c.id + '">In progress</button> <button class="btn small teal" type="button" data-comp-resolve="' + c.id + '">Resolve</button>';
         else if (canResolve && c.status === 'in_progress') actions = '<button class="btn small teal" type="button" data-comp-resolve="' + c.id + '">Resolve</button>';
+        if (currentRole === 'owner') actions += (actions ? ' ' : '') + '<button class="btn small danger" type="button" data-comp-delete="' + c.id + '">Delete</button>';
         return '<tr><td>' + esc(c.orderNo) + '</td><td>' + esc(c.customer) + '</td>' +
           '<td>' + esc(c.text) + (c.resolution ? '<br><span class="muted">Resolution: ' + esc(c.resolution) + '</span>' : '') + '</td>' +
           '<td><span class="pill ' + c.status + '">' + c.status.replace('_', ' ') + '</span></td>' +
@@ -2373,7 +2409,7 @@
         return [d.toLocaleDateString('en-PH', { weekday: 'short' }), Math.round(avg * ratio * sf * 10) / 10];
       });
       $('#forecast-chart').innerHTML = chartHTML(forecast);
-      const low = inventory.filter(i => invStatus(i) !== 'ok');
+      const low = inventory.filter(i => i.active !== false && invStatus(i) !== 'ok');
       const ready = orders.filter(o => o.status === 'ready').length;
       const peak = forecast.reduce((a, b) => b[1] > a[1] ? b : a, forecast[0]);
       const insights = [
@@ -2450,11 +2486,15 @@
       window.__aiPeak = { orders: peakOrders, label: peak[0] };
     }
 
+    let activityExpanded = false;
     function renderSettingsExtras() {
       const act = $('#activity-list');
       if (act) {
         const uname = (id) => (users.find(u => u.id === id) || {}).name || 'system';
-        act.innerHTML = activityLogs.length ? activityLogs.map(a =>
+        const shownLogs = activityExpanded ? activityLogs : activityLogs.slice(0, 5);
+        const tog = $('#activity-toggle');
+        if (tog) tog.textContent = activityExpanded ? 'Show less' : 'Show all';
+        act.innerHTML = shownLogs.length ? shownLogs.map(a =>
           '<div class="insight"><b>' + esc(String(a.action || '').replace(/_/g, ' ')) + '</b> · ' + esc(a.table_name || '') +
           ' <span class="muted">' + esc(uname(a.user_id)) + ' · ' + new Date(a.created_at).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '</span></div>').join('')
           : '<p class="muted">No activity logged yet (or your role cannot read the log — owner only).</p>';
@@ -2679,7 +2719,16 @@
       if (/rate limit|too many/i.test(m)) return 'Too many attempts. Please wait a minute and try again.';
       return 'Sign-in failed. Check your details and connection, then try again.';
     }
+    function clearAuthForms() {
+      ['login-identifier', 'login-password', 'su-name', 'su-username', 'su-email', 'su-password', 'su-confirm'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.value = ''; el.removeAttribute('aria-invalid'); }
+      });
+      ['#login-msg', '#signup-msg'].forEach(s => { const el = $(s); if (el) { el.textContent = ''; el.className = 'msg'; } });
+      ['err-su-username', 'err-su-password'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ''; });
+    }
     function switchAuthTab(tab) {
+      clearAuthForms();
       const login = tab === 'login';
       $('#tab-login').classList.toggle('active', login); $('#tab-login').setAttribute('aria-selected', String(login));
       $('#tab-signup').classList.toggle('active', !login); $('#tab-signup').setAttribute('aria-selected', String(!login));
@@ -2735,6 +2784,7 @@
         // Drive profile load + app entry explicitly instead of relying solely on
         // the onAuthStateChange side-effect (handleSession is idempotent:
         // concurrent/duplicate calls share one in-flight promise).
+        clearAuthForms();
         if (signInData && signInData.session) await handleSession(signInData.session);
       } catch (err) {
         // Never leave the UI stuck on "Logging in…" — surface the failure.
@@ -2773,6 +2823,7 @@
       if (error) { authMsg('#signup-msg', friendlyAuthError(error), true); return; }
       if (data && data.session && data.user) {
         authMsg('#signup-msg', 'Account created — welcome!');
+        resetFormClean(e.target);
         await handleSession(data.session);
       } else if (data && data.user) {
         authMsg('#signup-msg', 'Account created. You can now log in with your email or username.');
@@ -2865,7 +2916,8 @@
       const payload = {
         full_name: name, phone: $('#cust-phone').value.trim() || null,
         scent_preference: $('#cust-scent').value, tier: $('#cust-tier').value,
-        consent_contact: consent, consent_at: consent ? new Date().toISOString() : null
+        consent_contact: consent, consent_at: consent ? new Date().toISOString() : null,
+        is_active: $('#cust-active').checked
       };
       const { error } = editId
         ? await dbClient.from('customers').update(payload).eq('id', editId)
@@ -2907,6 +2959,16 @@
     ['order-weight', 'order-service', 'order-priority', 'order-soap'].forEach(id => {
       const el = $('#' + id); if (el) el.addEventListener('input', updateEstimate);
     });
+    function updateExpectedEcho() {
+      const el = $('#order-expected');
+      const echo = $('#expected-echo');
+      if (!el || !echo) return;
+      echo.textContent = el.value
+        ? 'Expected release: ' + new Date(el.value).toLocaleString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+        : 'No expected release date set.';
+    }
+    $('#order-expected').addEventListener('input', updateExpectedEcho);
+    updateExpectedEcho();
     $$('[data-expected-preset]').forEach(btn => btn.addEventListener('click', () => {
       const now = new Date();
       const at = (base, h, mi) => { const d = new Date(base); d.setHours(h, mi || 0, 0, 0); return d; };
@@ -2920,9 +2982,14 @@
       }
       const pad = (n) => String(n).padStart(2, '0');
       const el = $('#order-expected');
-      el.value = target.getFullYear() + '-' + pad(target.getMonth() + 1) + '-' + pad(target.getDate()) + 'T' + pad(target.getHours()) + ':' + pad(target.getMinutes());
+      if (btn.dataset.expectedPreset === 'clear') {
+        el.value = '';
+      } else {
+        el.value = target.getFullYear() + '-' + pad(target.getMonth() + 1) + '-' + pad(target.getDate()) + 'T' + pad(target.getHours()) + ':' + pad(target.getMinutes());
+      }
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
+      updateExpectedEcho();
     }));
     $('#order-status-filter').addEventListener('change', renderOrders);
     $('#order-form').addEventListener('submit', async (e) => {
@@ -2970,6 +3037,7 @@
       resetFormClean(e.target);
       $('#quick-add-box').hidden = true;
       updateEstimate();
+      updateExpectedEcho();
       $('#order-msg').className = 'msg ok'; $('#order-msg').textContent = 'Job order ' + created.order_no + ' created (status: received). Form cleared for the next order.';
       markSaved();
       await loadLiveData();
@@ -3148,6 +3216,7 @@
       $('#item-supplier').value = item.supplierId || '';
       $('#item-responsible').value = item.responsibleBy || '';
       $('#item-usagekg').value = item.usagePerKg || 0;
+      $('#item-active').checked = item.active !== false;
       $('#item-msg').textContent = '';
       $('#item-form-panel').hidden = false;
       $('#item-name').focus();
@@ -3166,13 +3235,13 @@
       let error;
       if (editId) {
         ({ error } = await dbClient.from('inventory_items').update({
-          name: name, unit: unit, daily_use: daily, lead_time_days: lead, safety_stock: safety, preferred_supplier_id: supplierId, responsible_by: $('#item-responsible').value || null, usage_per_kg: parseFloat($('#item-usagekg').value || 0) || 0, updated_at: new Date().toISOString()
+          name: name, unit: unit, daily_use: daily, lead_time_days: lead, safety_stock: safety, preferred_supplier_id: supplierId, responsible_by: $('#item-responsible').value || null, usage_per_kg: parseFloat($('#item-usagekg').value || 0) || 0, is_active: $('#item-active').checked, updated_at: new Date().toISOString()
         }).eq('id', editId));
       } else {
         const onHand = parseFloat($('#item-onhand').value || 0);
         if (!(onHand >= 0)) { msg(false, 'On hand must be 0 or more.'); return; }
         ({ error } = await dbClient.from('inventory_items').insert({
-          name: name, unit: unit, on_hand: onHand, daily_use: daily, lead_time_days: lead, safety_stock: safety, preferred_supplier_id: supplierId, responsible_by: $('#item-responsible').value || null, usage_per_kg: parseFloat($('#item-usagekg').value || 0) || 0
+          name: name, unit: unit, on_hand: onHand, daily_use: daily, lead_time_days: lead, safety_stock: safety, preferred_supplier_id: supplierId, responsible_by: $('#item-responsible').value || null, usage_per_kg: parseFloat($('#item-usagekg').value || 0) || 0, is_active: $('#item-active').checked
         }));
       }
       if (error) {
@@ -3190,12 +3259,12 @@
 
     /* ---------- Events: suppliers ---------- */
     $('#create-po-btn').addEventListener('click', () => {
-      const low = inventory.filter(i => invStatus(i) !== 'ok');
+      const low = inventory.filter(i => i.active !== false && invStatus(i) !== 'ok');
       if (!low.length) { $('#po-msg').className = 'msg ok'; $('#po-msg').textContent = 'Nothing to order — all items are above their reorder points.'; return; }
       confirmAction('Create draft purchase order?', 'Draft PO for: ' + low.map(i => i.name).join(', ') + '. The owner approves before this is sent to the supplier.', 'Create draft PO', async () => {
         if (!suppliers.length) { $('#po-msg').className = 'msg err'; $('#po-msg').textContent = 'No suppliers on file yet. Add a supplier first, then create the PO.'; return; }
         const bySupplier = {};
-        low.forEach(i => { const sid = i.supplierId || suppliers[0].id; (bySupplier[sid] = bySupplier[sid] || []).push(i); });
+        low.forEach(i => { const sid = (i.supplierId && suppliers.some(s => s.id === i.supplierId && s.active !== false)) ? i.supplierId : (((suppliers.find(s => s.active !== false) || {}).id) || suppliers[0].id); (bySupplier[sid] = bySupplier[sid] || []).push(i); });
         let created = 0;
         for (const sid of Object.keys(bySupplier)) {
           const poNo = 'PO-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -3243,6 +3312,7 @@
       $('#sup-supplies').value = s.supplies || '';
       $('#sup-contact').value = s.contact || '';
       $('#sup-lead').value = s.lead === '—' ? '' : s.lead;
+      $('#sup-active').checked = s.active !== false;
       $('#sup-msg').textContent = '';
       $('#supplier-form-panel').hidden = false;
       $('#sup-name').focus();
@@ -3256,11 +3326,12 @@
       const payload = {
         name: name, supplies: $('#sup-supplies').value.trim() || null,
         contact_no: $('#sup-contact').value.trim() || null,
-        lead_time_days: leadRaw === '' ? null : parseFloat(leadRaw)
+        lead_time_days: leadRaw === '' ? null : parseFloat(leadRaw),
+        is_active: $('#sup-active').checked
       };
       const { error } = editId
         ? await dbClient.from('suppliers').update(payload).eq('id', editId)
-        : await dbClient.from('suppliers').insert({ ...payload, is_active: true });
+        : await dbClient.from('suppliers').insert(payload);
       const msgEl = $('#sup-msg');
       if (error) {
         console.error(error);
@@ -3347,6 +3418,17 @@
       renderComplaints(); renderDashboard();
     });
     $('#comp-tbody').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-comp-delete]');
+      if (delBtn) {
+        const c = complaints.find(x => x.id === delBtn.dataset.compDelete); if (!c) return;
+        confirmAction('Delete this complaint?', '"' + c.text + '" — ' + c.orderNo + ' · ' + c.customer + '. This permanently removes the record (owner only).', 'Yes, delete', async () => {
+          const { error } = await dbClient.from('complaints').delete().eq('id', c.id);
+          if (error) { console.error(error); toast('Could not delete — only the owner can.', 'err'); return; }
+          toast('Complaint deleted.', 'ok'); markSaved();
+          await loadLiveData(); renderComplaints(); renderDashboard();
+        });
+        return;
+      }
       const resBtn = e.target.closest('[data-comp-resolve]');
       const progBtn = e.target.closest('[data-comp-progress]');
       if (resBtn) {
@@ -3412,6 +3494,7 @@
       } catch (err) { console.warn('backup log', err); }
     });
     $('#activity-refresh').addEventListener('click', async () => { await loadLiveData(); renderSettingsExtras(); toast('Activity log refreshed.', 'ok'); });
+    $('#activity-toggle').addEventListener('click', () => { activityExpanded = !activityExpanded; renderSettingsExtras(); });
     $('#report-month').addEventListener('change', renderReports);
     $('#set-darkmode').addEventListener('change', (e) => {
       applyTheme(e.target.checked);
@@ -3557,14 +3640,14 @@
       const q = $('#ask-question').value.toLowerCase();
       let ans;
       if (q.includes('reorder') || q.includes('stock') || q.includes('inventory')) {
-        const low = inventory.filter(i => invStatus(i) !== 'ok');
+        const low = inventory.filter(i => i.active !== false && invStatus(i) !== 'ok');
         ans = low.length ? 'Reorder soon: ' + low.map(i => i.name + ' (' + i.onHand + ' ' + i.unit + ' left)').join(', ') + '.' : 'No item is below its reorder point right now.';
       } else if (q.includes('sale') || q.includes('benta')) {
         ans = 'Recorded payments total ' + peso(paymentsData.reduce((s, p) => s + Number(p.amount), 0)) + '; today’s sales are ' + peso0(dash.salesToday) + '.';
       } else if (q.includes('ready') || q.includes('pickup') || q.includes('order')) {
         ans = dash.ready + ' order(s) are marked ready for pickup right now.';
       } else {
-        ans = 'Current shop data: ' + orders.length + ' orders, ' + paymentsData.length + ' payments, ' + inventory.filter(i => invStatus(i) !== 'ok').length + ' low-stock item(s). Try asking about stock, sales, or ready orders.';
+        ans = 'Current shop data: ' + orders.length + ' orders, ' + paymentsData.length + ' payments, ' + inventory.filter(i => i.active !== false && invStatus(i) !== 'ok').length + ' low-stock item(s). Try asking about stock, sales, or ready orders.';
       }
       $('#ask-answer').innerHTML = '<b>DashLabada:</b> ' + esc(ans);
     });
@@ -3599,7 +3682,13 @@
     $('#qa-new-order').addEventListener('click', () => { showScreen('job-orders'); setTimeout(() => $('#order-weight').focus(), 30); });
     $('#qa-payment').addEventListener('click', () => { showScreen('payments'); setTimeout(() => $('#pay-amount').focus(), 30); });
     $('#qa-release').addEventListener('click', () => openReleaseModal());
-    $('#bell-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#user-dropdown').hidden = true; const d = $('#bell-dropdown'); d.hidden = !d.hidden; });
+    $('#bell-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('#user-dropdown').hidden = true;
+      const d = $('#bell-dropdown');
+      d.hidden = !d.hidden;
+      if (!d.hidden) { markNotifsSeen(needsAttentionItems()); updateBadges(); }
+    });
     $('#user-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#bell-dropdown').hidden = true; const d = $('#user-dropdown'); d.hidden = !d.hidden; });
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.menu-wrap')) { $('#bell-dropdown').hidden = true; $('#user-dropdown').hidden = true; }

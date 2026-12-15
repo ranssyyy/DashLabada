@@ -8,18 +8,18 @@ select v.full_name, v.phone, v.scent, v.tier, v.consent,
        case when v.consent then now() - interval '20 days' else null end,
        (select id from public.profiles where username = 'angela_est')
 from (values
-  ('SAMPLE — Maria Santos',       '0917 555 0111', 'floral',    'regular', true),
-  ('SAMPLE — Juan Dela Rosa',     '0917 555 0112', 'fresh',     'new',     true),
-  ('SAMPLE — Karen Villanueva',   '0917 555 0113', 'unscented', 'regular', false),
-  ('SAMPLE — Mark Anthony Reyes', '0917 555 0114', 'fresh',     'loyal',   true),
-  ('SAMPLE — Jenny Rose Garcia',  '0917 555 0115', 'floral',    'new',     true),
-  ('SAMPLE — Christian Paul Lim', '0917 555 0116', 'fresh',     'regular', false),
-  ('SAMPLE — Angelica Torres',    '0917 555 0117', 'unscented', 'loyal',   true),
-  ('SAMPLE — Roberto Salazar',    '0917 555 0118', 'fresh',     'regular', true),
-  ('SAMPLE — Michelle Cruz',      '0917 555 0119', 'floral',    'new',     false),
-  ('SAMPLE — Daniel Flores',      '0917 555 0120', 'fresh',     'regular', true),
-  ('SAMPLE — Sarah Mae Mendoza',  '0917 555 0121', 'unscented', 'loyal',   true),
-  ('SAMPLE — Kevin John Bautista','0917 555 0122', 'fresh',     'new',     false)
+  ('Maria Santos',       '0917 555 0111', 'floral',    'regular', true),
+  ('Juan Dela Rosa',     '0917 555 0112', 'fresh',     'new',     true),
+  ('Karen Villanueva',   '0917 555 0113', 'unscented', 'regular', false),
+  ('Mark Anthony Reyes', '0917 555 0114', 'fresh',     'loyal',   true),
+  ('Jenny Rose Garcia',  '0917 555 0115', 'floral',    'new',     true),
+  ('Christian Paul Lim', '0917 555 0116', 'fresh',     'regular', false),
+  ('Angelica Torres',    '0917 555 0117', 'unscented', 'loyal',   true),
+  ('Roberto Salazar',    '0917 555 0118', 'fresh',     'regular', true),
+  ('Michelle Cruz',      '0917 555 0119', 'floral',    'new',     false),
+  ('Daniel Flores',      '0917 555 0120', 'fresh',     'regular', true),
+  ('Sarah Mae Mendoza',  '0917 555 0121', 'unscented', 'loyal',   true),
+  ('Kevin John Bautista','0917 555 0122', 'fresh',     'new',     false)
 ) as v(full_name, phone, scent, tier, consent)
 where not exists (select 1 from public.customers c where c.phone = v.phone);
 
@@ -49,7 +49,7 @@ select
     else null end,
   case when d.ago >= 4 or (d.ago = 3 and d.i % 2 = 0) then (current_date - d.ago) + interval '22 hours' else null end,
   3 + ((d.ago * 7 + d.i * 3) % 18),
-  'Sample data — delete anytime',
+  '',
   (select id from public.profiles where username = 'angela_est')
 from (
   select dd.ago, gs.i
@@ -71,23 +71,23 @@ where not exists (select 1 from public.job_orders o
 insert into public.job_orders (order_no, customer_id, weight_kg, scent, priority, status, total_amount, received_at, expected_release_at, item_count, remarks, created_by)
 select 'DL-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('public.job_order_no_seq')::text, 4, '0'),
        c.id, 4.5, 'fresh', 'regular', 'waiting_to_fold', 0, now() - interval '1 day', now() + interval '4 hours', 12,
-       'Sample data — delete anytime', (select id from public.profiles where username = 'angela_est')
+       '', (select id from public.profiles where username = 'angela_est')
 from public.customers c where c.phone = '0917 555 0111'
-  and not exists (select 1 from public.job_orders o where o.remarks = 'Sample data — delete anytime' and o.status = 'waiting_to_fold' and o.customer_id in (select id from public.customers where phone like '0917 555 011%' or phone like '0917 555 012%'));
+  and not exists (select 1 from public.job_orders o where true and o.status = 'waiting_to_fold' and o.customer_id in (select id from public.customers where phone like '0917 555 011%' or phone like '0917 555 012%'));
 
 insert into public.job_orders (order_no, customer_id, weight_kg, scent, priority, status, total_amount, received_at, expected_release_at, item_count, remarks, created_by)
 select 'DL-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('public.job_order_no_seq')::text, 4, '0'),
        c.id, 6, 'floral', 'rush', 'folding', 0, now() - interval '1 day', now() + interval '3 hours', 15,
-       'Sample data — delete anytime', (select id from public.profiles where username = 'angela_est')
+       '', (select id from public.profiles where username = 'angela_est')
 from public.customers c where c.phone = '0917 555 0112'
-  and not exists (select 1 from public.job_orders o where o.remarks = 'Sample data — delete anytime' and o.status = 'folding' and o.customer_id in (select id from public.customers where phone like '0917 555 011%' or phone like '0917 555 012%'));
+  and not exists (select 1 from public.job_orders o where true and o.status = 'folding' and o.customer_id in (select id from public.customers where phone like '0917 555 011%' or phone like '0917 555 012%'));
 
 insert into public.job_orders (order_no, customer_id, weight_kg, scent, priority, status, total_amount, received_at, expected_release_at, ready_at, item_count, remarks, created_by)
 select 'DL-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('public.job_order_no_seq')::text, 4, '0'),
        c.id, 3.5, 'fresh', 'regular', 'ready', 0, now() - interval '12 hours', now() + interval '2 hours', now() - interval '1 hour', 9,
-       'Sample data — delete anytime', (select id from public.profiles where username = 'angela_est')
+       '', (select id from public.profiles where username = 'angela_est')
 from public.customers c where c.phone = '0917 555 0113'
-  and not exists (select 1 from public.job_orders o where o.remarks = 'Sample data — delete anytime' and o.status = 'ready' and o.customer_id in (select id from public.customers where phone like '0917 555 011%' or phone like '0917 555 012%'));
+  and not exists (select 1 from public.job_orders o where true and o.status = 'ready' and o.customer_id in (select id from public.customers where phone like '0917 555 011%' or phone like '0917 555 012%'));
 
 -- Items for new-customer sample orders lacking items (same patterns as seed 1)
 insert into public.job_order_items (job_order_id, service_id, quantity, unit_price)
@@ -95,11 +95,11 @@ select o.id, s.id, o.weight_kg, round(s.unit_price * case when o.priority = 'rus
 from public.job_orders o
 join public.customers c on c.id = o.customer_id and (c.phone like '0917 555 011%' or c.phone like '0917 555 012%')
 join (
-  select id, row_number() over (partition by received_at::date order by received_at) - 1 as idx
-  from public.job_orders where remarks = 'Sample data — delete anytime'
+  select o2.id, row_number() over (partition by received_at::date order by received_at) - 1 as idx
+  from public.job_orders o2 join public.customers cc on cc.id = o2.customer_id where cc.phone like '0917 555 01%' or cc.phone like '0917 555 012%'
 ) x on x.id = o.id
 join public.services s on s.name = (array['Wash, dry and fold','Wash, dry and fold','Wash, dry and fold','Wash only','Dry only'])[1 + (x.idx % 5)]
-where o.remarks = 'Sample data — delete anytime'
+where true
   and not exists (select 1 from public.job_order_items i where i.job_order_id = o.id);
 
 insert into public.job_order_items (job_order_id, service_id, quantity, unit_price)
@@ -107,12 +107,12 @@ select o.id, s.id, ((x.days_ago + x.idx) % 2) + 1, s.unit_price
 from public.job_orders o
 join public.customers c on c.id = o.customer_id and (c.phone like '0917 555 011%' or c.phone like '0917 555 012%')
 join (
-  select id, (current_date - received_at::date) as days_ago,
+  select o2.id, (current_date - received_at::date) as days_ago,
          row_number() over (partition by received_at::date order by received_at) - 1 as idx
-  from public.job_orders where remarks = 'Sample data — delete anytime'
+  from public.job_orders o2 join public.customers cc on cc.id = o2.customer_id where cc.phone like '0917 555 01%' or cc.phone like '0917 555 012%'
 ) x on x.id = o.id
 join public.services s on s.name = 'Detergent add-on'
-where o.remarks = 'Sample data — delete anytime'
+where true
   and (x.days_ago + x.idx) % 4 = 0
   and not exists (select 1 from public.job_order_items i where i.job_order_id = o.id and i.service_id = s.id);
 
@@ -129,7 +129,7 @@ select o.id,
 from public.job_orders o
 join public.customers c on c.id = o.customer_id and (c.phone like '0917 555 011%' or c.phone like '0917 555 012%')
 join (
-  select id,
+  select o2.id,
          row_number() over (partition by received_at::date order by received_at) - 1 as idx,
          case
            when status = 'released' then 1.0
@@ -137,22 +137,22 @@ join (
            when status = 'ready' and (row_number() over (partition by received_at::date order by received_at) - 1) % 3 = 1 then 0.5
            when (current_date - received_at::date) <= 1 and (row_number() over (partition by received_at::date order by received_at) - 1) % 4 = 0 then 0.4
            else 0.0 end as payfrac
-  from public.job_orders where remarks = 'Sample data — delete anytime'
+  from public.job_orders o2 join public.customers cc on cc.id = o2.customer_id where cc.phone like '0917 555 01%' or cc.phone like '0917 555 012%'
 ) x on x.id = o.id
-where o.remarks = 'Sample data — delete anytime' and x.payfrac > 0
+where true and x.payfrac > 0
   and not exists (select 1 from public.payments p where p.job_order_id = o.id);
 
 -- Two more sample complaints tied to new customers
 insert into public.complaints (job_order_id, customer_id, description, status, resolution, created_at, resolved_at)
-select o.id, o.customer_id, 'SAMPLE — Scent too strong for sensitive skin', 'resolved',
+select o.id, o.customer_id, 'Scent too strong for sensitive skin', 'resolved',
        'Resolved — rewashed unscented free of charge.', o.received_at + interval '1 day', o.received_at + interval '2 days'
 from public.job_orders o
 join public.customers c on c.id = o.customer_id and (c.phone like '0917 555 011%' or c.phone like '0917 555 012%')
-where o.remarks = 'Sample data — delete anytime' and o.status = 'released'
-  and not exists (select 1 from public.complaints cm where cm.description = 'SAMPLE — Scent too strong for sensitive skin')
+where true and o.status = 'released'
+  and not exists (select 1 from public.complaints cm where cm.description = 'Scent too strong for sensitive skin')
 order by o.received_at desc limit 1;
 
 insert into public.complaints (job_order_id, customer_id, description, status, created_at)
-select null, c.id, 'SAMPLE — Asked if same-day pickup is possible', 'open', now() - interval '3 hours'
+select null, c.id, 'Asked if same-day pickup is possible', 'open', now() - interval '3 hours'
 from public.customers c where c.phone = '0917 555 0114'
-  and not exists (select 1 from public.complaints cm where cm.description = 'SAMPLE — Asked if same-day pickup is possible');
+  and not exists (select 1 from public.complaints cm where cm.description = 'Asked if same-day pickup is possible');
