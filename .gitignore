@@ -1,0 +1,13 @@
+# Secrets / local env — never commit
+.env
+.env.*
+!.env.example
+*.local
+
+# Vercel
+.vercel
+
+# Dependencies / misc
+node_modules/
+.DS_Store
+Thumbs.db
