@@ -1,0 +1,5 @@
+# Database migrations/seed are repo documentation, not deployed assets
+supabase/
+.git/
+.gitignore
+.vercel/
