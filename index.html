@@ -342,6 +342,11 @@
     html[data-theme="dark"] #ai-suggestions { background: #12365a; border-color: #2f6fed; color: #e8f1f7; }
     .side-user { margin: 14px 6px 2px; padding: 10px 10px 2px; border-top: 1px solid rgba(255,255,255,.18); font-size: 12px; color: #9fd1e2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .side-bell { margin: 12px 6px 0; position: relative; }
+    #sidebar-collapse-btn { margin: 12px 6px 0; width: calc(100% - 12px); display: flex; align-items: center; gap: 9px; border: 0; background: rgba(255,255,255,.08); color: #d7eef7; font-size: 13px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-family: inherit; text-align: left; }
+    #sidebar-collapse-btn:hover { background: rgba(127,224,208,.18); }
+    .side-collapsed #sidebar-collapse-btn { justify-content: center; }
+    .side-collapsed #sidebar-collapse-btn .collapse-label, .side-collapsed .side-bell #bell-btn .bell-label, .side-collapsed .side-user { display: none; }
+    @media (max-width: 900px) { #sidebar-collapse-btn { display: none; } }
     .side-bell #bell-btn { width: 100%; display: flex; align-items: center; gap: 9px; border: 0; background: transparent; color: #d7eef7; font-size: 14px; font-weight: 600; padding: 9px 10px; border-radius: 10px; cursor: pointer; text-align: left; font-family: inherit; }
     .side-bell #bell-btn:hover { background: rgba(127,224,208,.18); }
     .side-bell #bell-btn .count { position: static; margin-left: auto; }
@@ -547,8 +552,9 @@
         <a href="#reports" data-nav="reports"><span aria-hidden="true">▤</span> <span class="nav-label">Reports</span></a>
         <a href="#ai" data-nav="ai"><span aria-hidden="true">✦</span> <span class="nav-label">AI Analysis</span></a>
         <a href="#settings" data-nav="settings"><span aria-hidden="true">⚙</span> <span class="nav-label">Settings</span></a>
+        <button type="button" id="sidebar-collapse-btn" aria-expanded="true" title="Hide menu">‹ <span class="collapse-label">Hide menu</span></button>
         <div class="side-bell menu-wrap">
-          <button type="button" id="bell-btn" aria-label="Notifications" title="Needs attention">🔔 Needs attention <span class="count" id="bell-count">0</span></button>
+          <button type="button" id="bell-btn" aria-label="Notifications" title="Needs attention">🔔 <span class="bell-label">Needs attention</span> <span class="count" id="bell-count">0</span></button>
           <div class="dropdown" id="bell-dropdown" hidden>
             <h3>Needs attention</h3>
             <div id="bell-list"></div>
@@ -1570,7 +1576,8 @@
       else { av.textContent = displayName.charAt(0).toUpperCase(); }
       applyRoleVisibility();
       if (typeof resetIdleTimer === 'function') resetIdleTimer();
-      showScreen((location.hash || '').slice(1) || 'dashboard');
+      const startHash = (location.hash || '').slice(1);
+      showScreen(!startHash || startHash === 'logout' ? 'dashboard' : startHash);
       if (!ROUTES[currentScreen].roles.includes(currentRole)) showScreen(firstAllowed());
       await loadLiveData();
       renderAll();
@@ -3812,6 +3819,12 @@
       const collapsed = app.classList.contains('side-collapsed');
       btn.setAttribute('aria-expanded', String(window.innerWidth <= 900 ? mobileOpen : !collapsed));
       btn.setAttribute('aria-label', window.innerWidth <= 900 ? (mobileOpen ? 'Close menu' : 'Open menu') : (collapsed ? 'Expand sidebar' : 'Collapse sidebar'));
+      const cBtn = $('#sidebar-collapse-btn');
+      if (cBtn) {
+        cBtn.setAttribute('aria-expanded', String(!collapsed));
+        cBtn.title = collapsed ? 'Show menu' : 'Hide menu';
+        cBtn.innerHTML = collapsed ? '› <span class="collapse-label">Show menu</span>' : '‹ <span class="collapse-label">Hide menu</span>';
+      }
     }
     $('#sidebar-toggle').addEventListener('click', () => {
       const app = $('#app');
@@ -3821,6 +3834,13 @@
         const collapsed = app.classList.toggle('side-collapsed');
         try { localStorage.setItem('dashlabada-sidebar-collapsed', collapsed ? '1' : '0'); } catch (e) {}
       }
+      syncSidebarToggle();
+    });
+    const collapseBtn = $('#sidebar-collapse-btn');
+    if (collapseBtn) collapseBtn.addEventListener('click', () => {
+      const app = $('#app');
+      const collapsed = app.classList.toggle('side-collapsed');
+      try { localStorage.setItem('dashlabada-sidebar-collapsed', collapsed ? '1' : '0'); } catch (e) {}
       syncSidebarToggle();
     });
     $('#main-nav').addEventListener('click', () => {
