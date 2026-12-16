@@ -19,7 +19,7 @@
     .app { display: flex; min-height: 100vh; }
 
     /* Sidebar */
-    .side { width: 220px; flex: 0 0 220px; background: var(--navy); color: #d7eef7; padding: 22px 14px; }
+    .side { width: 220px; flex: 0 0 220px; background: var(--navy); color: #d7eef7; padding: 22px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; align-self: flex-start; z-index: 40; }
     .brand { font-size: 22px; font-weight: 800; color: #fff; padding: 0 8px; }
     .brand span { color: var(--mint); }
     .sub { font-size: 11px; color: #9fd1e2; padding: 2px 8px 22px; }
@@ -421,7 +421,7 @@
     .muted { font-size: 13px; }
     .btn { font-size: 14px; }
     .page-heading { font-size: 22px; }
-    .back-btn { border: 1px solid var(--line); background: #fff; color: var(--navy); border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+    .back-btn { border: 1px solid var(--line); background: #fff; color: var(--navy); border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 10px; align-self: flex-start; flex: 0 0 auto; width: auto; white-space: nowrap; }
     .back-btn:hover { background: #eef4ff; }
     html[data-theme="dark"] .back-btn { background: #16283a; color: #7db4ff; border-color: #24405a; }
     html[data-theme="dark"] .board-col h3 { color: #7db4ff; }
@@ -867,6 +867,7 @@
             <h2>Per-order balances <button class="btn small" type="button" id="toggle-pay-form-btn" style="float:right;">Record payment</button></h2>
             <table><thead><tr><th>Order</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
             <tbody id="order-balances-tbody"></tbody></table>
+            <button class="btn small secondary" id="order-balances-toggle" type="button" style="margin-top:8px;" hidden>See all</button>
             <div class="empty" id="order-balances-empty" hidden>No orders yet.</div>
           </div>
         </section>
@@ -1132,8 +1133,8 @@
               <div class="toggle-row"><span>Remember trusted devices (stay signed in on this device)</span><input type="checkbox" id="set-remember" checked /></div>
               <p class="muted" style="margin-top:8px;">Ready-for-pickup notices are prepared manually at the counter — customers who consented are marked on their profile. No SMS/email sender is connected yet, so there is no send toggle to switch on.</p>
               <h3>Backup</h3>
-              <p class="muted">Download a backup of all current shop data as JSON.</p>
-              <button class="btn secondary" id="backup-btn" type="button" style="margin-top:8px;">Download backup (JSON)</button>
+              <p class="muted">Download a printable PDF backup of all current shop data.</p>
+              <button class="btn secondary" id="backup-btn" type="button" style="margin-top:8px;">Download backup (PDF)</button>
               <div class="msg" id="settings-msg"></div>
             </div>
           </div>
@@ -1256,7 +1257,7 @@
     <h2>Check your laundry</h2>
     <form id="status-form">
       <label class="field" for="status-order-no">Order number</label>
-      <input type="text" id="status-order-no" placeholder="e.g. JO-1053" autocomplete="off" />
+      <input type="text" id="status-order-no" placeholder="e.g. DL-2026-1055" autocomplete="off" />
       <div class="field-error" id="err-status-no"></div>
       <div id="status-result" style="margin-top:12px;"></div>
       <div class="modal-actions">
@@ -1315,6 +1316,7 @@
     let lastBackup = null; // latest public.backup_logs row (owner view)
     let dashChartMode = 'loads'; // paper Fig.8 dashboard chart defaults to loads ('sales' kept in Reports)
     let ordersViewMode = 'board'; // paper Fig.10 screen is the folding board; table kept in DOM
+    let balancesExpanded = false;
     const expandedBoardCols = new Set();
     let users = []; // loaded live from public.profiles (Settings, owner view)
     let servicesLive = []; // loaded live from public.services
@@ -2226,12 +2228,17 @@
         diffEl.textContent = diff == null ? '—' : (diff > 0 ? '+' : '') + peso0(diff);
         diffEl.style.color = diff == null || diff === 0 ? '' : 'var(--bad)';
       }
-      const balRows = orders.slice(0, 50);
-      $('#order-balances-empty').hidden = balRows.length > 0;
+      const balRows = balancesExpanded ? orders : orders.slice(0, 8);
+      $('#order-balances-empty').hidden = orders.length > 0;
       $('#order-balances-tbody').innerHTML = balRows.map(o => {
         const paid = paidFor(o.id);
         return '<tr><td><b>' + esc(o.no) + '</b></td><td>' + peso(o.total) + '</td><td>' + peso(paid) + '</td><td>' + peso(Math.max(0, o.total - paid)) + '</td><td><span class="pill ' + payStatus(o) + '">' + payStatus(o) + '</span></td></tr>';
       }).join('');
+      const balToggle = $('#order-balances-toggle');
+      if (balToggle) {
+        balToggle.hidden = orders.length <= 8;
+        balToggle.textContent = balancesExpanded ? 'Show less' : 'See all (' + orders.length + ')';
+      }
       fillCustomerSelects();
     }
     function updatePaymentDefaults() {
@@ -3103,6 +3110,7 @@
       await loadLiveData();
       renderPayments();
     });
+    $('#order-balances-toggle').addEventListener('click', () => { balancesExpanded = !balancesExpanded; renderPayments(); });
     $('#payment-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const orderId = $('#pay-order').value;
@@ -3521,11 +3529,36 @@
       $('#report-msg').textContent = 'PDF preview opened — choose “Save as PDF” in the print dialog.';
     });
     $('#backup-btn').addEventListener('click', async () => {
-      const content = JSON.stringify({ exportedAt: new Date().toISOString(), customers, orders, paymentsData, inventory, suppliers, users }, null, 2);
-      download('dashlabada-backup.json', content, 'application/json');
-      $('#settings-msg').className = 'msg ok'; $('#settings-msg').textContent = 'Backup downloaded.'; markSaved(); toast('Backup downloaded.', 'ok');
+      const uname = (id) => (users.find(u => u.id === id) || {}).name || '—';
+      const supName = (id) => (suppliers.find(s => s.id === id) || {}).name || '—';
+      const tbl = (head, rows) => '<table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+        (rows.length ? rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + head.length + '">None recorded.</td></tr>') + '</tbody></table>';
+      const sec = (t, inner) => '<h2>' + esc(t) + '</h2>' + inner;
+      const html = '<!DOCTYPE html><html><head><title>DashLabada backup</title><style>' +
+        'body{font-family:"Segoe UI",Arial,sans-serif;padding:24px;color:#16303d}h1{font-size:18px;margin:0 0 4px}h2{font-size:13px;margin:18px 0 6px;color:#0a2f52}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border-bottom:1px solid #dbe7ed;padding:5px 7px;text-align:left;vertical-align:top}th{color:#5c7886;text-transform:uppercase;font-size:9px;letter-spacing:.5px}</style></head><body>' +
+        '<h1>GET Clean Laundry Lounge — DashLabada backup</h1>' +
+        '<p>Generated ' + new Date().toLocaleString('en-PH') + ' by ' + esc((currentProfile && currentProfile.full_name) || 'staff') + '</p>' +
+        '<p>' + customers.length + ' customer(s) · ' + orders.length + ' order(s) · ' + paymentsData.length + ' payment(s) · ' + inventory.length + ' inventory item(s) · ' + suppliers.length + ' supplier(s) · ' + users.length + ' user(s)</p>' +
+        sec('Customers', tbl(['Name', 'Contact', 'Tier', 'Consent', 'Active'], customers.map(c => [c.name, c.phone || '—', c.tier, c.consent ? 'Yes' : 'No', c.active === false ? 'No' : 'Yes']))) +
+        sec('Job orders', tbl(['Order', 'Customer', 'Service', 'Kg', 'Items', 'Total', 'Status', 'Payment'], orders.map(o => [o.no, custName(o.customerId), o.service, o.kg, o.itemCount != null ? o.itemCount : '—', peso(o.total), statusLabel(o.status), payStatus(o)]))) +
+        sec('Payments', tbl(['Order', 'Method', 'Amount', 'Reference', 'Time'], paymentsData.map(p => { const o = orders.find(x => x.id === p.orderId); return [o ? o.no : '—', p.method, peso(p.amount), p.ref || '—', p.at]; }))) +
+        sec('Inventory', tbl(['Item', 'On hand', 'Reorder point', 'Status', 'Responsible', 'Active'], inventory.map(i => [i.name, i.onHand + ' ' + i.unit, (+reorderPoint(i).toFixed(2)) + ' ' + i.unit, invStatus(i), uname(i.responsibleBy), i.active === false ? 'No' : 'Yes']))) +
+        sec('Suppliers', tbl(['Supplier', 'Supplies', 'Lead time', 'Contact', 'Active'], suppliers.map(s => [s.name, s.supplies || '—', s.lead + ' days', s.contact || '—', s.active === false ? 'No' : 'Yes']))) +
+        sec('Staff accounts', tbl(['User', 'Role', 'Active'], users.map(u => [u.name + ' (@' + u.username + ')', u.role, u.active ? 'Yes' : 'No']))) +
+        '</body></html>';
+      const win = window.open('', '_blank');
+      if (!win) {
+        $('#settings-msg').className = 'msg err';
+        $('#settings-msg').textContent = 'Popup blocked — allow popups for this site to open the backup PDF.';
+        return;
+      }
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 350);
+      $('#settings-msg').className = 'msg ok'; $('#settings-msg').textContent = 'Backup PDF preview opened — choose “Save as PDF” in the print dialog.'; markSaved(); toast('Backup PDF opened.', 'ok');
       try {
-        await dbClient.from('backup_logs').insert({ status: 'success', size_mb: Math.round(content.length / 1048576 * 100) / 100, note: 'Manual JSON download by ' + ((currentProfile && currentProfile.full_name) || 'staff') });
+        await dbClient.from('backup_logs').insert({ status: 'success', size_mb: Math.round(html.length / 1048576 * 100) / 100, note: 'Manual PDF backup by ' + ((currentProfile && currentProfile.full_name) || 'staff') });
         await loadLiveData(); renderSettingsExtras();
       } catch (err) { console.warn('backup log', err); }
     });
